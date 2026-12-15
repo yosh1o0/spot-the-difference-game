@@ -6,734 +6,873 @@
 <title>Twin Pictures — Spot the Difference</title>
 <style>
   :root{
-    --ink:#f4ead8; --dim:#a9b8c6; --panel:#16283c; --panel2:#1d3550;
-    --accent:#ffb84d; --good:#35c759; --bad:#ff6b5e; --card:#fff6e3;
+    --ink:#21303c; --muted:#66788a; --paper:#fffaf0; --card:#ffffff;
+    --accent:#0e9f6e; --accent-dark:#087a54; --warn:#e4572e; --gold:#f2b705;
+    --line:#e3d9c8; --shadow:0 14px 34px rgba(58,45,20,.16);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
-    font-family:Georgia,'Times New Roman',serif;
-    background:radial-gradient(1200px 700px at 50% -10%,#274b6d 0%,#12263c 55%,#0b1a2c 100%);
-    color:var(--ink); min-height:100vh; padding:14px 22px 18px;
+    font-family:ui-rounded,"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(900px 480px at 12% -8%, #ffe9b8 0, transparent 60%),
+      radial-gradient(900px 520px at 92% -10%, #cdeffd 0, transparent 55%),
+      linear-gradient(180deg,#fdf6e3,#f7ecd2);
+    color:var(--ink); min-height:100vh;
   }
-  header{display:flex;align-items:flex-end;gap:26px;max-width:1280px;margin:0 auto}
-  h1{font-size:34px;letter-spacing:2px;margin:0;line-height:1}
-  .sub{color:var(--dim);font-size:17px;margin-top:6px}
-  .counter{
-    margin-left:auto;background:var(--card);color:#243447;border-radius:16px;
-    padding:8px 26px 10px;display:flex;align-items:center;gap:16px;
-    box-shadow:0 8px 24px rgba(0,0,0,.35);min-width:340px;
+  .wrap{max-width:1280px;margin:0 auto;padding:14px 18px 16px}
+  header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{width:46px;height:46px;flex:0 0 auto}
+  h1{font-size:30px;margin:0;letter-spacing:.2px;line-height:1}
+  h1 .twin{color:var(--accent-dark)}
+  .tagline{color:var(--muted);font-size:13.5px;margin-top:4px}
+  .spacer{flex:1}
+  .tabs{display:flex;gap:8px}
+  .tab,.btn{
+    font:inherit;font-weight:700;border:2px solid var(--line);background:var(--card);
+    color:var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer;
+    transition:transform .08s ease,border-color .15s,background .15s;
   }
-  .counter .big{font-size:54px;font-weight:bold;color:#c0392b;line-height:1}
-  .counter .words{font-size:19px;font-weight:bold}
-  .dots{display:flex;gap:7px;margin-top:6px}
-  .dot{width:17px;height:17px;border-radius:50%;background:#d8d2c4;display:grid;place-items:center;
-       font-size:12px;color:#fff;font-family:Arial,sans-serif}
-  .dot.on{background:var(--good)}
-  .stats{display:flex;gap:34px;text-align:left}
-  .stat .lab{color:var(--dim);font-size:15px}
-  .stat .val{font-size:34px;font-weight:bold;line-height:1.05}
-  .stat .val.gold{color:var(--accent)} .stat .val.red{color:var(--bad)}
-  .hintpips{color:#7fd4e8;font-size:18px;letter-spacing:3px}
-  .barwrap{max-width:1280px;margin:12px auto 0;height:13px;background:#0d2036;border-radius:8px;overflow:hidden}
-  #timebar{height:100%;width:100%;background:linear-gradient(90deg,#2fae5f,#7ed957);border-radius:8px;
-           transition:width .25s linear}
-  #timebar.low{background:linear-gradient(90deg,#c0392b,#ff8a5e)}
-  main{max-width:1280px;margin:14px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:18px;position:relative}
-  .frame{background:#f7efdb;border-radius:18px;padding:7px;box-shadow:0 14px 34px rgba(0,0,0,.45);
-         outline:3px solid transparent;outline-offset:2px}
-  .frame.active{outline-color:var(--accent)}
-  .frame svg{display:block;width:100%;height:auto;border-radius:12px;cursor:crosshair}
-  footer{max-width:1280px;margin:14px auto 0;display:flex;align-items:center;gap:18px}
-  #msg{font-size:20px;color:#ffe9b8;min-height:26px}
-  .keys{color:var(--dim);font-size:15px;margin-top:4px}
-  .btns{margin-left:auto;display:flex;gap:12px}
-  button{
-    font-family:inherit;font-size:18px;font-weight:bold;color:var(--ink);
-    background:var(--panel2);border:1px solid #35597e;border-radius:13px;
-    padding:13px 26px;cursor:pointer;white-space:nowrap;
+  .tab:hover,.btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:17px;padding:12px 30px}
+  .btn.primary:hover{background:var(--accent-dark)}
+  .btn:disabled{opacity:.45;cursor:default;transform:none}
+  .hud{
+    display:flex;align-items:stretch;gap:10px;margin:12px 0 12px;flex-wrap:wrap;
   }
-  button:hover{background:#274a6e} button:focus-visible{outline:3px solid var(--accent)}
-  button:disabled{opacity:.45;cursor:default}
-  .scenes{display:flex;gap:8px;margin-top:8px}
-  .scenes button{font-size:14px;padding:6px 14px;border-radius:20px}
-  .scenes button.on{background:var(--accent);color:#243447;border-color:var(--accent)}
-  #overlay{
-    position:fixed;inset:0;background:rgba(6,16,29,.78);display:none;
-    place-items:center;z-index:10;
+  .stat{
+    background:var(--card);border:2px solid var(--line);border-radius:16px;
+    padding:7px 16px 8px;min-width:118px;box-shadow:0 3px 0 rgba(58,45,20,.06);
   }
-  #overlay.show{display:grid}
-  .card{background:var(--card);color:#243447;border-radius:22px;padding:38px 52px;text-align:center;
-        max-width:620px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
-  .card h2{font-size:42px;margin:0 0 10px;letter-spacing:1px}
-  .card p{font-size:19px;line-height:1.5;margin:8px 0}
-  .card button{background:#c0392b;border-color:#c0392b;color:#fff;font-size:22px;padding:14px 42px;margin-top:16px}
-  .card button:hover{background:#a93226}
-  .marker-ring{fill:none;stroke:var(--good);stroke-width:6}
-  .marker-badge{fill:var(--good);stroke:#fff;stroke-width:3}
-  .marker-check{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-  .hint-ring{fill:none;stroke:#ff9f1a;stroke-width:6;stroke-dasharray:14 10;
-             animation:pulse 1s ease-in-out infinite alternate}
-  @keyframes pulse{from{opacity:.45}to{opacity:1}}
-  .wrong-x{stroke:var(--bad);stroke-width:7;stroke-linecap:round}
-  .cross{stroke:#243447;stroke-width:3;fill:none;opacity:.85}
-  .shake{animation:shake .35s}
-  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-  @media (max-width:900px){
-    main{grid-template-columns:1fr}
-    header{flex-wrap:wrap} .counter{margin-left:0;min-width:0}
-    footer{flex-wrap:wrap} .btns{margin-left:0}
+  .stat .label{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .stat .value{font-size:26px;font-weight:900;line-height:1.12;font-variant-numeric:tabular-nums}
+  .stat.remaining{background:#e9f9f1;border-color:#9fe3c4}
+  .stat.remaining .value{color:var(--accent-dark);font-size:32px}
+  .stat .sub{font-size:12px;color:var(--muted);font-weight:600}
+  .timerbar{height:7px;background:#eee2c9;border-radius:99px;overflow:hidden;margin-top:5px;width:150px}
+  .timerbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--accent));border-radius:99px;transition:width .25s linear}
+  .timerbar.low i{background:var(--warn)}
+  .hud .actions{display:flex;gap:8px;align-items:center;margin-left:auto}
+  .dots{display:flex;gap:5px;margin-top:7px}
+  .dots i{width:13px;height:13px;border-radius:50%;background:#e7dcc4;border:2px solid #d8c9a6}
+  .dots i.found{background:var(--accent);border-color:var(--accent-dark)}
+  .stage{position:relative}
+  .panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .panel{
+    background:var(--card);border:3px solid var(--line);border-radius:20px;
+    padding:10px;box-shadow:var(--shadow);position:relative;
+  }
+  .panel.active{border-color:var(--accent)}
+  .panel .cap{
+    display:flex;justify-content:space-between;align-items:center;
+    font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);padding:0 4px 8px;
+  }
+  .panel .cap b{color:var(--ink)}
+  .scene{position:relative;border-radius:12px;overflow:hidden;line-height:0;cursor:crosshair;background:#dceef5}
+  .scene svg{width:100%;height:auto;display:block}
+  .scene:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+  .marker{pointer-events:none}
+  .marker .ring{fill:rgba(14,159,110,.14);stroke:var(--accent);stroke-width:5}
+  .marker .tick{fill:none;stroke:var(--accent-dark);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+  .marker.pop{transform-origin:center;animation:pop .38s ease}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+  .hintring{fill:none;stroke:var(--gold);stroke-width:5;stroke-dasharray:12 9;pointer-events:none;animation:spin 2.4s linear infinite;transform-origin:center;transform-box:fill-box}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .cross{pointer-events:none}
+  .cross circle{fill:none;stroke:#21303c;stroke-width:3}
+  .cross line{stroke:#21303c;stroke-width:3;stroke-linecap:round}
+  .wrongx{pointer-events:none}
+  .wrongx line{stroke:var(--warn);stroke-width:7;stroke-linecap:round}
+  .shake{animation:shake .32s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}55%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+  .toast{
+    position:absolute;left:50%;top:14px;transform:translate(-50%,-8px);z-index:6;
+    background:var(--ink);color:#fff;font-weight:800;border-radius:999px;
+    padding:9px 20px;font-size:15px;opacity:0;pointer-events:none;transition:.22s;
+    box-shadow:var(--shadow);white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.good{background:var(--accent-dark)} .toast.bad{background:var(--warn)}
+  .overlay{
+    position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;
+    background:rgba(33,48,60,.44);backdrop-filter:blur(3px);border-radius:20px;padding:18px;
+  }
+  .overlay[hidden]{display:none}
+  .card{
+    background:var(--paper);border:3px solid var(--line);border-radius:24px;box-shadow:var(--shadow);
+    max-width:560px;width:100%;text-align:center;padding:28px 34px 26px;
+  }
+  .card .big{font-size:44px;line-height:1}
+  .card h2{margin:10px 0 6px;font-size:32px}
+  .card p{color:#46586a;line-height:1.55;margin:8px 0;font-size:15.5px}
+  .card .rules{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 4px}
+  .card .rule{background:#fff;border:2px solid var(--line);border-radius:14px;padding:9px 13px;font-size:13px;font-weight:700;color:#46586a}
+  .card .rule b{color:var(--accent-dark)}
+  .card .row{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+  .scenepick{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  footer{
+    display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:12px;
+    color:var(--muted);font-size:13px;font-weight:600;
+  }
+  kbd{background:#fff;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font:inherit;font-size:12px;color:var(--ink)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (max-width:820px){
+    .panels{grid-template-columns:1fr}
+    h1{font-size:24px}.stat{min-width:96px;padding:6px 12px}
+    .hud .actions{margin-left:0}
   }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>TWIN PICTURES</h1>
-    <div class="sub" id="sceneLabel">Level 1 of 3 · Harbor Morning</div>
-    <div class="scenes" id="sceneBtns"></div>
-  </div>
-  <div class="counter" aria-live="polite">
-    <div class="big" id="remainBig">8</div>
+<div class="wrap">
+  <header>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="3" y="10" width="27" height="44" rx="7" fill="#bfe7f5" stroke="#21303c" stroke-width="3"/>
+      <rect x="34" y="10" width="27" height="44" rx="7" fill="#ffe9b8" stroke="#21303c" stroke-width="3"/>
+      <circle cx="16" cy="26" r="6" fill="#ffd166"/><circle cx="47" cy="26" r="6" fill="#ff8c42"/>
+      <path d="M6 44 Q16 36 27 44 L27 51 L6 51 Z" fill="#2a9d8f"/>
+      <path d="M37 44 Q47 36 58 44 L58 51 L37 51 Z" fill="#2a9d8f"/>
+      <circle cx="47" cy="26" r="11" fill="none" stroke="#0e9f6e" stroke-width="4"/>
+    </svg>
     <div>
-      <div class="words" id="remainWords">differences still hiding</div>
-      <div class="dots" id="dots"></div>
+      <h1><span class="twin">Twin</span> Pictures</h1>
+      <div class="tagline" id="sceneSub">Two pictures, eight sneaky differences. Spot them all!</div>
     </div>
-  </div>
-  <div class="stats">
-    <div class="stat"><div class="lab">Score</div><div class="val gold" id="score">0</div></div>
-    <div class="stat"><div class="lab">Hints</div><div class="hintpips" id="hintPips">●●●</div></div>
-    <div class="stat"><div class="lab">Misses</div><div class="val red" id="misses">0</div></div>
-    <div class="stat"><div class="lab">&nbsp;</div><div class="val" id="clock">3:00</div></div>
-  </div>
-</header>
-<div class="barwrap"><div id="timebar"></div></div>
+    <div class="spacer"></div>
+    <nav class="tabs" id="tabs" aria-label="Scenes"></nav>
+  </header>
 
-<main id="board">
-  <div class="frame" id="frameL"><svg id="svgL" viewBox="0 0 600 520" role="img" aria-label="Left picture"></svg></div>
-  <div class="frame" id="frameR"><svg id="svgR" viewBox="0 0 600 520" role="img" aria-label="Right picture"></svg></div>
-</main>
+  <section class="hud" aria-label="Game status">
+    <div class="stat remaining">
+      <div class="label">Still hiding</div>
+      <div class="value"><span id="remaining">8</span><span class="sub"> of 8</span></div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="stat">
+      <div class="label">Time left</div>
+      <div class="value" id="timer">3:00</div>
+      <div class="timerbar" id="timerbar"><i style="width:100%"></i></div>
+    </div>
+    <div class="stat">
+      <div class="label">Score</div>
+      <div class="value" id="score">0</div>
+      <div class="sub" id="combo">combo ×0</div>
+    </div>
+    <div class="stat">
+      <div class="label">Hints</div>
+      <div class="value" id="hints">3</div>
+      <div class="sub">−40 pts each</div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="hintBtn" type="button">💡 Hint</button>
+      <button class="btn" id="pauseBtn" type="button">⏸ Pause</button>
+      <button class="btn" id="restartBtn" type="button">↻ Restart</button>
+      <button class="btn" id="muteBtn" type="button" aria-pressed="false">🔊</button>
+    </div>
+  </section>
 
-<footer>
-  <div>
-    <div id="msg">Two pictures, almost twins. Click every spot where they disagree.</div>
-    <div class="keys">Arrows / WASD move the crosshair · Enter guesses · Tab switches picture ·
-      H hint · P pause · R restart · M mute · a wrong click costs 5 seconds</div>
-  </div>
-  <div class="btns">
-    <button id="hintBtn" type="button">Hint (H)</button>
-    <button id="pauseBtn" type="button">Pause (P)</button>
-    <button id="restartBtn" type="button">Restart (R)</button>
-  </div>
-</footer>
+  <main class="stage" id="stage">
+    <div class="toast" id="toast" role="status"></div>
+    <div class="panels">
+      <section class="panel" id="panelL">
+        <div class="cap"><b>◐ Left picture</b><span id="capL"></span></div>
+        <div class="scene" id="sceneL" tabindex="0" role="application"
+             aria-label="Left picture. Click where it differs from the right picture, or use arrow keys and Enter."></div>
+      </section>
+      <section class="panel" id="panelR">
+        <div class="cap"><b>◑ Right picture</b><span id="capR"></span></div>
+        <div class="scene" id="sceneR" tabindex="0" role="application"
+             aria-label="Right picture. Click where it differs from the left picture, or use arrow keys and Enter."></div>
+      </section>
+    </div>
 
-<div id="overlay"><div class="card">
-  <h2 id="ovTitle">Twin Pictures</h2>
-  <p id="ovText"></p>
-  <button id="ovBtn" type="button">Start</button>
-</div></div>
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <div class="big" id="ovIcon">🔍</div>
+        <h2 id="ovTitle">Spot the difference</h2>
+        <p id="ovText"></p>
+        <div class="rules" id="ovRules">
+          <span class="rule">🖱 Click <b>either</b> picture</span>
+          <span class="rule">⭕ <b>8</b> differences per scene</span>
+          <span class="rule">✖ Wrong click <b>−5s</b></span>
+          <span class="rule">💡 <b>3</b> hints</span>
+        </div>
+        <div class="scenepick" id="ovScenes"></div>
+        <div class="row">
+          <button class="btn primary" id="ovPrimary" type="button">▶ Start playing</button>
+          <button class="btn" id="ovSecondary" type="button" hidden>Replay scene</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>🖱 Click a difference on either picture</span>
+    <span><kbd>←↑↓→</kbd>/<kbd>WASD</kbd> move crosshair · <kbd>Enter</kbd> guess · <kbd>Tab</kbd> switch picture</span>
+    <span><kbd>H</kbd> hint · <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>1–3</kbd> scenes · <kbd>M</kbd> mute</span>
+  </footer>
+  <p class="sr" id="live" aria-live="polite"></p>
+</div>
 
 <script>
-'use strict';
-/* Twin Pictures: three hand-drawn SVG scenes, each rendered twice from one
-   element list. The right copy applies each element's `alt` override, so the
-   two pictures are identical except exactly where a difference is declared.
-   No network, no assets: everything below is generated in the browser. */
+"use strict";
+/* =====================================================================
+   Twin Pictures — spot the difference.
+   Every scene is ONE table of SVG shapes. The left picture renders the
+   table as-is; the right picture renders the same table with each
+   shape's `alt` overrides applied. A shape carrying `diff` + `alt` is
+   one of the eight differences, so the twins can never drift apart
+   anywhere else, and every difference is clickable on either side.
+   ===================================================================== */
+const W = 640, H = 480;
 
-const SVGNS = 'http://www.w3.org/2000/svg';
-const $ = id => document.getElementById(id);
+/* --- tiny shape constructors: (geometry, fill, extra) --------------- */
+const el = (tag, attrs, extra = {}) => ({ tag, attrs, ...extra });
+const r  = (x, y, w, h, fill, ex = {}) => { const { a = {}, ...rest } = ex;
+             return el("rect", { x, y, width: w, height: h, fill, ...a }, rest); };
+const c  = (cx, cy, rad, fill, ex = {}) => { const { a = {}, ...rest } = ex;
+             return el("circle", { cx, cy, r: rad, fill, ...a }, rest); };
+const e  = (cx, cy, rx, ry, fill, ex = {}) => { const { a = {}, ...rest } = ex;
+             return el("ellipse", { cx, cy, rx, ry, fill, ...a }, rest); };
+const p  = (d, fill, ex = {}) => { const { a = {}, ...rest } = ex;
+             return el("path", { d, fill, ...a }, rest); };
+const pg = (points, fill, ex = {}) => { const { a = {}, ...rest } = ex;
+             return el("polygon", { points, fill, ...a }, rest); };
+const ln = (x1, y1, x2, y2, stroke, wdt, ex = {}) => { const { a = {}, ...rest } = ex;
+             return el("line", { x1, y1, x2, y2, stroke, "stroke-width": wdt,
+                                 "stroke-linecap": "round", ...a }, rest); };
+const tx = (x, y, text, size, fill, ex = {}) => { const { a = {}, ...rest } = ex;
+             return el("text", { x, y, "font-size": size, fill, "text-anchor": "middle",
+                                 "font-weight": 800, "font-family": "inherit", ...a },
+                       { text, ...rest }); };
+const cloud = (x, y, s, fill, ex = {}) =>
+  p(`M${x} ${y} a${26*s} ${20*s} 0 0 1 ${30*s} ${-18*s} a${30*s} ${24*s} 0 0 1 ${44*s} ${-6*s}
+     a${24*s} ${18*s} 0 0 1 ${26*s} ${24*s} Z`, fill, ex);
+const gull = (x, y, s, ex = {}) =>
+  p(`M${x} ${y} q${10*s} ${-9*s} ${20*s} 0 q${10*s} ${-9*s} ${20*s} 0`, "none",
+    { a: { stroke: "#3d5a6c", "stroke-width": 3.4*s, "stroke-linecap": "round" }, ...ex });
+const flower = (x, y, petal, ex = {}) => [
+  ln(x, y + 16, x, y + 34, "#3e8e4f", 4),
+  c(x - 9, y, 8, petal), c(x + 9, y, 8, petal), c(x, y - 9, 8, petal), c(x, y + 9, 8, petal),
+  c(x, y, 6, "#ffd166", ex),
+];
+const loaf = (x, y, ex = {}) => [
+  e(x, y, 30, 17, "#e0a458", ex),
+  p(`M${x-16} ${y-9} q6 -6 12 0 M${x-2} ${y-12} q6 -6 12 0`, "none",
+    { a: { stroke: "#b97a33", "stroke-width": 3, "stroke-linecap": "round" } }),
+];
 
-/* ---------- element shorthand builders (data, not drawing code) ---------- */
-const R  = (x,y,w,h,f,rx=0,o={}) =>
-  typeof rx === 'object' ? {k:'rect',x,y,w,h,f,rx:rx.rx||0,...rx}
-                         : {k:'rect',x,y,w,h,f,rx,...o};
-const C  = (x,y,r,f,o={})         => ({k:'circle',x,y,r,f,...o});
-const E  = (x,y,rx,ry,f,o={})     => ({k:'ellipse',x,y,rx,ry,f,...o});
-const P  = (pts,f,o={})           => ({k:'poly',pts,f,...o});
-const L  = (x1,y1,x2,y2,s,w=4,o={}) => ({k:'line',x1,y1,x2,y2,s,w,...o});
-const T  = (x,y,str,size,f,o={})  => ({k:'text',x,y,str,size,f,...o});
-const D  = (d,f,o={})             => ({k:'path',d,f,...o});
-const cloud = (x,y,s,f,o={}) => [
-  E(x,y,52*s,24*s,f,o), E(x-38*s,y+8*s,36*s,18*s,f,o), E(x+40*s,y+8*s,38*s,19*s,f,o),
-];
-const bird = (x,y,s=1,o={}) => [
-  D(`M ${x-16*s} ${y} Q ${x-6*s} ${y-11*s} ${x} ${y} Q ${x+6*s} ${y-11*s} ${x+16*s} ${y}`,
-    'none',{s:'#33506e',w:3.5,...o}),
-];
-const waves = (rows,f) => rows.flatMap(([y,xs]) =>
-  xs.map(x => L(x,y,x+34,y,f,4,{op:.55,round:true})));
-const flower = (x,y,petal,core='#ffd94d',o={}) => [
-  L(x,y+16,x,y+34,'#3e8e4f',4),
-  C(x-9,y,8,petal,o), C(x+9,y,8,petal,o), C(x,y-9,8,petal,o), C(x,y+9,8,petal,o),
-  C(x,y,6,core,o),
-];
-
-/* ============================ SCENE 1: HARBOR ============================ */
-const harbor = {
-  name:'Harbor Morning', time:180,
-  sky:['#bfe6f2','#e8f7ee'],
-  diffs:[
-    {id:'sun',    x:92,  y:86,  r:52, label:'the sun lost its rays and blushed'},
-    {id:'cloud',  x:318, y:92,  r:48, label:'a whole cloud drifted away'},
-    {id:'bird',   x:470, y:128, r:34, label:'one gull left the flock'},
-    {id:'flag',   x:168, y:238, r:40, label:'the harbour flag changed colour'},
-    {id:'window', x:196, y:322, r:36, label:'the cottage window went dark'},
-    {id:'sail',   x:318, y:368, r:52, label:'the sail stripe changed colour'},
-    {id:'light',  x:508, y:352, r:56, label:'the lighthouse was repainted green'},
-    {id:'buoy',   x:452, y:452, r:44, label:'the buoy was repainted'},
-  ],
-  els:[
-    R(0,0,600,520,'url(#sky)'),
-    ...[0,45,90,135,180,225,270,315].map(a=>{
-      const rad=a*Math.PI/180;
-      return L(92+Math.cos(rad)*46,86+Math.sin(rad)*46,
-               92+Math.cos(rad)*62,86+Math.sin(rad)*62,
-               '#ffb84d',7,{round:true,alt:{hide:true}});
-    }),
-    C(92,86,38,'#ffd94d',{alt:{f:'#ffb3a0'}}),
-    C(92,86,38,'none',{s:'#f0a832',w:4}),
-    ...cloud(215,84,1,'#ffffff'),
-    ...cloud(318,92,.78,'#ffffff',{alt:{hide:true}}),
-    ...cloud(478,72,.92,'#ffffff'),
-    ...bird(428,132), ...bird(470,112,.85),
-    ...bird(470,146,.8,{alt:{hide:true}}),
-    ...bird(522,140,.9),
-    P('0,300 130,222 268,300','#8fc7a8'),
-    P('210,300 380,208 560,300','#74b894'),
-    R(0,296,600,224,'#2e86ab'),
-    R(0,296,600,10,'#57a8c9'),
-    ...waves([[330,[330,420,520]],[366,[356,470]],[402,[322,540]],
-              [442,[300,392]],[478,[350,500]]],'#bfe6f2'),
-    P('0,330 210,330 268,520 0,520','#f2ddae'),
-    P('430,520 600,520 600,428 492,428','#8d99a6'),
-    P('430,520 492,428 520,428 470,520','#7c8896'),
-    R(38,282,96,86,'#fdf3e0'), P('26,284 86,232 146,284','#c8553d'),
-    R(58,310,34,40,'#bfe6f2'),
-    R(58,310,34,40,'none',{s:'#7a4a2b',w:5}),
-    R(102,322,24,46,'#7a4a2b'), C(121,346,3,'#ffd94d'),
-    R(150,296,92,76,'#f6e3ee'), P('140,298 196,250 252,298','#7d5ba6'),
-    R(176,312,38,34,'#ffe08a',{alt:{f:'#4a3b5c'}}),
-    L(195,312,195,346,'#7a4a2b',4), R(176,312,38,34,'none',{s:'#7a4a2b',w:5}),
-    R(184,352,24,20,'#7a4a2b'),
-    L(168,196,168,268,'#6b4a2f',6),
-    P('168,198 216,212 168,228','#e4572e',{alt:{f:'#2fae5f'}}),
-    R(14,470,196,14,'#a9744f'),
-    ...[26,66,106,146,186].map(x=>R(x,484,10,22,'#8a5a3a')),
-    R(40,420,52,50,'#c98d54'), L(40,420,92,470,'#a9744f',5), L(92,420,40,470,'#a9744f',5),
-    R(102,438,42,32,'#d9a566'), L(102,454,144,454,'#a9744f',4),
-    E(182,452,30,20,'#3c4450'), C(196,428,17,'#3c4450'),
-    P('184,416 188,400 196,414','#3c4450'), P('200,414 208,400 210,417','#3c4450'),
-    C(190,427,3,'#ffd94d'), C(202,427,3,'#ffd94d'),
-    D('M 154 458 Q 132 440 142 420','none',{s:'#3c4450',w:8,round:true}),
-    L(318,300,318,446,'#6b4a2f',6),
-    P('326,308 326,438 398,438','#fff6e3'),
-    P('326,360 326,438 398,438','#f08c2e',{alt:{f:'#7d5ba6'}}),
-    P('310,322 310,438 248,438','#fdf3e0'),
-    D('M 232 446 L 404 446 L 378 488 L 262 488 Z','#b23a2e'),
-    C(292,466,9,'#fdf3e0'), C(326,466,9,'#fdf3e0'), C(360,466,9,'#fdf3e0'),
-    P('478,428 486,300 530,300 538,428','#fdf3e0'),
-    P('484,344 532,344 534,374 482,374','#d64541',{alt:{f:'#2e8b6e'}}),
-    P('480,398 536,398 538,428 478,428','#d64541',{alt:{f:'#2e8b6e'}}),
-    R(488,262,40,40,'#33475e'), R(497,272,22,20,'#ffe08a'),
-    P('480,264 508,232 536,264','#33475e'),
-    R(498,384,20,32,'#33475e',{rx:9}),
-    D('M 404 478 L 500 478 L 478 504 L 426 504 Z','#46617e'),
-    P('452,414 476,462 428,462','#e4572e',{alt:{f:'#f2c230'}}),
-    P('441,438 463,438 470,452 434,452','#fdf3e0',{alt:{f:'#33475e'}}),
-    C(452,410,8,'#33475e'),
+/* ============================ SCENE 1 =============================== */
+const harbour = {
+  id: "harbour", title: "Harbour Morning", icon: "⚓", time: 180,
+  sub: "Fishing boats, a lighthouse, and eight things that changed overnight.",
+  els: [
+    r(0, 0, W, 302, "#bfe7f5"), r(0, 0, W, 120, "#a8dcf2"),
+    c(540, 80, 56, "#ffe9a8", { a: { opacity: .55 } }),
+    c(540, 80, 38, "#ffd166", { diff: "The sun turned orange",
+        hit: [540, 80, 52], alt: { fill: "#ff8c42", r: 31 } }),
+    cloud(52, 92, 1, "#ffffff"), cloud(196, 58, .8, "#ffffff"),
+    cloud(330, 104, .9, "#ffffff", { diff: "A cloud drifted away",
+        hit: [382, 88, 54], alt: { hide: true } }),
+    pg("0,302 130,222 300,302", "#8fc7a8"), pg("250,302 430,238 640,302", "#7ab894"),
+    /* lighthouse */
+    pg("58,302 76,150 112,150 130,302", "#ffffff"),
+    pg("66,238 122,238 126,272 62,272", "#e4572e", { diff: "A lighthouse stripe changed colour",
+        hit: [94, 255, 44], alt: { fill: "#17877b" } }),
+    pg("72,182 116,182 119,208 69,208", "#e4572e"),
+    r(70, 128, 48, 26, "#21303c", { a: { rx: 5 } }),
+    c(94, 141, 9, "#ffe66d"), pg("62,128 126,128 94,100", "#e4572e"),
+    r(86, 282, 17, 24, "#5b4636", { a: { rx: 7 } }),
+    /* harbour houses */
+    r(176, 224, 84, 78, "#fff3d6"), pg("168,226 218,188 268,226", "#c75146"),
+    r(196, 246, 18, 20, "#7fb6c9"), r(226, 246, 18, 20, "#ffe66d",
+      { diff: "A window light went out", hit: [235, 256, 34], alt: { fill: "#46606e" } }),
+    r(206, 276, 20, 26, "#7a5230"),
+    r(272, 238, 74, 64, "#ffd9c2"), pg("264,240 309,206 354,240", "#8a5a44"),
+    r(290, 256, 16, 18, "#7fb6c9"), r(318, 256, 16, 18, "#7fb6c9"),
+    r(358, 230, 66, 72, "#d9ecff"), pg("350,232 391,198 432,232", "#46606e"),
+    r(376, 250, 16, 18, "#ffe66d"), r(402, 250, 14, 18, "#7fb6c9"),
+    /* sea */
+    r(0, 302, W, 178, "#2a9d8f"), r(0, 302, W, 26, "#35b3a2"),
+    ...[40, 150, 300, 470, 580].map(x =>
+      p(`M${x} 338 q16 -10 32 0 q16 10 32 0`, "none",
+        { a: { stroke: "#bff0e4", "stroke-width": 4, "stroke-linecap": "round", opacity: .8 } })),
+    ...[90, 260, 420].map(x =>
+      p(`M${x} 448 q16 -10 32 0 q16 10 32 0`, "none",
+        { a: { stroke: "#bff0e4", "stroke-width": 4, "stroke-linecap": "round", opacity: .55 } })),
+    /* pier */
+    r(0, 368, 430, 16, "#a97c50"),
+    ...[24, 96, 168, 240, 312, 384].map(x => r(x, 384, 14, 62, "#7a5a38")),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ln(i * 56 + 8, 368, i * 56 + 8, 384, "#8a653f", 3)),
+    r(36, 330, 38, 38, "#c98d54", { a: { rx: 4 } }),
+    ln(36, 330, 74, 368, "#a97c50", 4), ln(74, 330, 36, 368, "#a97c50", 4),
+    e(112, 348, 20, 22, "#8a5a44"), r(94, 334, 36, 7, "#6e4634"), r(94, 356, 36, 7, "#6e4634"),
+    /* big fishing boat */
+    ln(238, 368, 238, 238, "#5b4636", 7),
+    pg("244,246 244,336 306,336", "#ffffff", { diff: "The big sail turned pink",
+        hit: [266, 300, 50], alt: { fill: "#ffb3c7" } }),
+    pg("232,262 232,336 188,336", "#ffe9b8"),
+    pg("172,368 322,368 298,404 198,404", "#c75146"),
+    r(172, 360, 150, 12, "#8a3b34", { a: { rx: 5 } }),
+    c(222, 386, 9, "#fff3d6"), c(252, 386, 9, "#fff3d6"), c(282, 386, 9, "#fff3d6"),
+    /* small boat + flag */
+    ln(486, 398, 486, 316, "#5b4636", 6),
+    pg("492,324 492,388 540,388", "#ffffff"),
+    pg("492,316 492,338 524,327", "#f2b705", { diff: "The little flag vanished",
+        hit: [503, 327, 36], alt: { hide: true } }),
+    pg("442,398 566,398 542,428 466,428", "#17877b"),
+    r(442, 391, 124, 11, "#0f665c", { a: { rx: 5 } }),
+    /* buoy + gulls */
+    pg("596,438 616,402 636,438", "#e4572e", { diff: "The buoy turned yellow",
+        hit: [616, 424, 36], alt: { fill: "#f2b705" } }),
+    r(604, 420, 24, 8, "#ffffff"),
+    gull(150, 84, 1), gull(452, 140, .85),
+    gull(392, 66, 1.05, { diff: "A seagull flew off", hit: [413, 60, 38], alt: { hide: true } }),
+    gull(96, 150, .8),
   ],
 };
 
-/* ============================ SCENE 2: BAKERY ============================ */
+/* ============================ SCENE 2 =============================== */
 const bakery = {
-  name:'The Corner Bakery', time:180,
-  sky:['#f7e3c3','#f7e3c3'],
-  diffs:[
-    {id:'awning', x:300, y:96,  r:58, label:'an awning stripe changed colour'},
-    {id:'sign',   x:300, y:168, r:52, label:'the shop sign lost a letter'},
-    {id:'clock',  x:104, y:190, r:42, label:'the clock jumped an hour'},
-    {id:'loaf',   x:196, y:300, r:44, label:'a loaf vanished from the shelf'},
-    {id:'cake',   x:420, y:330, r:46, label:'the tall cake lost its cherry'},
-    {id:'lamp',   x:420, y:196, r:44, label:'the lamp went out'},
-    {id:'jar',    x:526, y:322, r:40, label:'the sweet jar changed flavour'},
-    {id:'cat',    x:128, y:412, r:46, label:'the window cat opened its eyes'},
-  ],
-  els:[
-    R(0,0,600,520,'#f3dfc0'),
-    R(0,430,600,90,'#c98d54'),
-    ...[0,1,2,3,4,5].map(i=>L(i*120,430,i*120+60,520,'#b57a44',4,{op:.6})),
-    R(0,424,600,10,'#a9744f'),
-    ...[0,1,2,3,4,5,6,7].map(i=>{
-      const stripe = i%2 ? '#fdf3e0' : '#c8553d';
-      const o = i===3 ? {alt:{f:'#2e8b6e'}} : {};
-      return P(`${40+i*65},60 ${105+i*65},60 ${96+i*65},128 ${49+i*65},128`,stripe,o);
+  id: "bakery", title: "Corner Bakery", icon: "🥐", time: 180,
+  sub: "Warm bread, a sleepy cat, and eight differences in the shopfront.",
+  els: [
+    r(0, 0, W, H, "#f6e3c5"), r(0, 0, W, 90, "#efd3ac"),
+    ...[0, 1, 2, 3, 4, 5].map(i => ln(0, 118 + i * 52, W, 118 + i * 52, "#ecd8b4", 3)),
+    r(0, 408, W, 72, "#cbb69a"), r(0, 408, W, 10, "#b8a07e"),
+    ...[70, 210, 350, 490].map(x => ln(x, 420, x - 26, 480, "#b8a07e", 4)),
+    /* sign */
+    r(150, 26, 340, 62, "#7a4a2b", { a: { rx: 14 } }),
+    r(160, 34, 320, 46, "#96603a", { a: { rx: 10 } }),
+    tx(320, 68, "MORNING BAKERY", 30, "#fff3d6", { a: { "letter-spacing": 2 } }),
+    e(196, 57, 17, 11, "#e0a458"), e(444, 57, 17, 11, "#e0a458"),
+    /* awning: stripes, one recolours */
+    ...Array.from({ length: 10 }, (_, i) => {
+      const stripe = { tag: "rect", attrs: { x: 66 + i * 51, y: 104, width: 51, height: 44,
+                                             fill: i % 2 ? "#fff7e6" : "#d95f4b" } };
+      if (i === 6) Object.assign(stripe, { diff: "An awning stripe turned teal",
+        hit: [66 + 6 * 51 + 25, 126, 40], alt: { fill: "#17877b" } });
+      return stripe;
     }),
-    R(34,50,532,16,'#8a4a32',{rx:6}),
-    D('M 40 140 Q 300 196 560 140','none',{s:'#8a5a3a',w:3}),
-    ...[0,1,2,3,4,5,6].map(i=>{
-      const x=92+i*70, y=158+Math.sin(i/6*Math.PI)*22;
-      return P(`${x-16},${y} ${x+16},${y} ${x},${y+30}`,
-               ['#e4572e','#f2c230','#2e8b6e','#7d5ba6'][i%4]);
-    }),
-    R(196,140,208,56,'#5b3a24',{rx:12}),
-    T(300,179,'BAKERY',38,'#ffe9b8',{anchor:'middle',bold:true,alt:{str:'BAKRY'}}),
-    C(104,190,40,'#fdf3e0'), C(104,190,40,'none',{s:'#5b3a24',w:7}),
-    L(104,190,104,162,'#33475e',6,{round:true}),
-    L(104,190,124,200,'#33475e',6,{round:true,alt:{x2:88,y2:172}}),
-    C(104,190,5,'#c8553d'),
-    R(452,150,104,120,'#33475e',{rx:8}),
-    T(504,180,'TODAY',19,'#ffe9b8',{anchor:'middle',bold:true}),
-    T(504,208,'sourdough',16,'#fdf3e0',{anchor:'middle'}),
-    T(504,232,'rye · brioche',16,'#fdf3e0',{anchor:'middle'}),
-    T(504,256,'fig tart',16,'#fdf3e0',{anchor:'middle'}),
-    L(420,128,420,160,'#33475e',5),
-    P('394,196 446,196 432,160 408,160','#2e8b6e'),
-    C(420,204,13,'#ffe08a',{alt:{f:'#8d99a6'}}),
-    R(52,326,300,12,'#8a5a3a'), R(52,398,300,12,'#8a5a3a'),
-    E(104,306,38,20,'#e0a458'), L(84,296,96,312,'#b57a44',5,{round:true}),
-    L(108,292,120,308,'#b57a44',5,{round:true}),
-    E(196,306,38,20,'#d98e3e',{alt:{hide:true}}),
-    L(176,296,188,312,'#a96a2e',5,{round:true,alt:{hide:true}}),
-    E(288,306,38,20,'#e8b06a'), L(268,296,280,312,'#b57a44',5,{round:true}),
-    D('M 196 396 Q 200 356 226 356 Q 252 356 256 396 Q 226 380 196 396 Z','#e8a94e'),
-    D('M 262 396 Q 266 356 292 356 Q 318 356 322 396 Q 292 380 262 396 Z','#d98e3e'),
-    L(214,364,218,386,'#b57a44',5,{round:true}),
-    L(236,364,232,386,'#b57a44',5,{round:true}),
-    L(280,364,284,386,'#a96a2e',5,{round:true}),
-    L(302,364,298,386,'#a96a2e',5,{round:true}),
-    R(380,386,190,66,'#7a4a2b'), R(372,376,206,16,'#a9744f',{rx:5}),
-    R(392,338,64,40,'#f6c6d8',{rx:6}), R(392,338,64,14,'#fdf3e0',{rx:6}),
-    C(424,326,11,'#d64541',{alt:{hide:true}}),
-    L(424,316,430,304,'#3e8e4f',4,{round:true,alt:{hide:true}}),
-    R(470,352,56,26,'#8a5a3a',{rx:5}), R(470,352,56,10,'#5b3a24',{rx:5}),
-    R(478,300,34,48,'#dfeef5',{rx:8,op:.9}), C(495,330,12,'#e4572e'),
-    R(522,292,34,56,'#dfeef5',{rx:8,op:.9}), C(539,326,13,'#7d5ba6',{alt:{f:'#2fae5f'}}),
-    R(522,284,34,12,'#c8553d',{rx:4}),
-    R(66,428,124,14,'#8a5a3a'),
-    E(128,412,42,24,'#e8913a'), C(162,390,20,'#e8913a'),
-    P('148,376 152,358 162,372','#e8913a'), P('168,372 178,358 180,378','#e8913a'),
-    L(152,392,160,392,'#5b3a24',4,{round:true,alt:{hide:true}}),
-    L(168,392,176,392,'#5b3a24',4,{round:true,alt:{hide:true}}),
-    C(156,391,3.5,'#33475e',{onlyR:true}), C(172,391,3.5,'#33475e',{onlyR:true}),
-    D('M 90 420 Q 62 404 74 382','none',{s:'#e8913a',w:10,round:true}),
-    P('540,452 576,452 568,492 548,492','#c8553d'),
-    ...[0,1,2,3,4].map(i=>{
-      const a=(-70+i*35)*Math.PI/180;
-      return E(558+Math.cos(a)*26,428+Math.sin(a)*20,9,20,'#3e8e4f',
-               {rot:`${-70+i*35+90} ${558+Math.cos(a)*26} ${428+Math.sin(a)*20}`});
-    }),
+    ...Array.from({ length: 10 }, (_, i) =>
+      p(`M${66 + i * 51} 148 a25.5 15 0 0 0 51 0 Z`, i % 2 ? "#fff7e6" : "#d95f4b")),
+    ln(66, 104, 576, 104, "#8a3b34", 6),
+    /* window with shelves */
+    r(84, 168, 300, 216, "#8a5a44", { a: { rx: 10 } }),
+    r(96, 180, 276, 192, "#cfeaf2", { a: { rx: 6 } }),
+    r(96, 252, 276, 10, "#8a5a44"), r(96, 326, 276, 10, "#8a5a44"),
+    ...loaf(140, 232), ...loaf(222, 232),
+    ...loaf(304, 232, { diff: "A loaf was sold", hit: [304, 232, 42], alt: { hide: true } }),
+    /* cakes on the lower shelf */
+    r(120, 292, 64, 34, "#ffb3c7", { a: { rx: 6 } }), r(120, 292, 64, 12, "#fff0f5", { a: { rx: 6 } }),
+    c(152, 284, 10, "#d90429", { diff: "The cherry was eaten",
+        hit: [152, 284, 34], alt: { hide: true } }),
+    ln(152, 276, 160, 264, "#3e8e4f", 4),
+    r(214, 298, 56, 28, "#8a5a44", { a: { rx: 6 } }), r(214, 298, 56, 10, "#c98d54", { a: { rx: 5 } }),
+    c(242, 290, 8, "#d90429"),
+    e(322, 308, 34, 19, "#f2b705"), e(322, 298, 24, 12, "#ffd166"),
+    /* cups + jars, bottom of window */
+    r(128, 344, 30, 24, "#ffffff", { a: { rx: 4 } }),
+    p("M158 350 a10 8 0 1 1 0 12", "none", { a: { stroke: "#ffffff", "stroke-width": 5 } }),
+    r(196, 338, 26, 32, "#ffd9c2", { a: { rx: 5 } }), r(196, 338, 26, 9, "#c75146", { a: { rx: 4 } }),
+    r(252, 338, 26, 32, "#d9ecff", { a: { rx: 5 } }), r(252, 338, 26, 9, "#46606e", { a: { rx: 4 } }),
+    tx(326, 366, "fresh!", 21, "#c75146", { a: { "font-style": "italic" } }),
+    /* door */
+    r(424, 168, 128, 240, "#17877b", { a: { rx: 10 } }),
+    r(442, 188, 92, 104, "#cfeaf2", { a: { rx: 8 } }),
+    ln(488, 188, 488, 292, "#17877b", 7), ln(442, 240, 534, 240, "#17877b", 7),
+    r(452, 318, 72, 44, "#0f665c", { a: { rx: 8 } }),
+    c(534, 300, 8, "#f2b705"),
+    r(456, 206, 64, 30, "#fff3d6", { a: { rx: 8 }, diff: "The sign flipped to CLOSED",
+        hit: [488, 221, 42], alt: { fill: "#ffd9c2" } }),
+    tx(488, 228, "OPEN", 19, "#087a54",
+       { diff: null, altText: "SHUT", forDiff: true }),
+    /* clock */
+    c(596, 206, 30, "#ffffff", { a: { stroke: "#7a4a2b", "stroke-width": 6 } }),
+    p("M596 206 L596 188 M596 206 L610 214", "none",
+      { a: { stroke: "#21303c", "stroke-width": 5, "stroke-linecap": "round" },
+        diff: "The clock jumped ahead", hit: [596, 206, 42],
+        alt: { d: "M596 206 L612 196 M596 206 L584 220" } }),
+    c(596, 206, 4, "#21303c"),
+    /* hanging lamp */
+    ln(596, 96, 596, 128, "#5b4636", 5),
+    pg("574,156 618,156 604,128 588,128", "#46606e"),
+    c(596, 164, 11, "#ffe66d", { diff: "The lamp bulb went dark",
+        hit: [596, 164, 34], alt: { fill: "#9db3bd" } }),
+    /* menu board + plant */
+    r(24, 300, 52, 84, "#5b4636", { a: { rx: 6 } }),
+    r(31, 308, 38, 58, "#2f3e46", { a: { rx: 4 } }),
+    tx(50, 330, "menu", 13, "#fff3d6"),
+    ln(38, 342, 62, 342, "#fff3d6", 3), ln(38, 354, 56, 354, "#fff3d6", 3),
+    pg("566,408 622,408 612,448 576,448", "#c75146"),
+    ...flower(578, 384, "#ff8fab"), ...flower(610, 378, "#b388ff"),
+    ...flower(594, 362, "#ff8fab", { diff: "A flower changed colour",
+        hit: [594, 362, 36], alt: { fill: "#4cc9f0" } }),
+    /* cat on the pavement */
+    e(150, 438, 46, 24, "#f4a261"),
+    c(108, 420, 24, "#f4a261"),
+    pg("90,404 96,384 110,400", "#f4a261"), pg("112,400 126,384 128,406", "#f4a261"),
+    pg("94,401 98,390 106,399", "#ffb3c7"), pg("116,398 124,389 125,402", "#ffb3c7"),
+    c(101, 419, 3.4, "#21303c"), c(117, 419, 3.4, "#21303c"),
+    p("M104 429 q5 4 10 0", "none", { a: { stroke: "#21303c", "stroke-width": 2.6, "stroke-linecap": "round" } }),
+    p("M192 434 q34 -4 30 -34", "none",
+      { a: { stroke: "#f4a261", "stroke-width": 13, "stroke-linecap": "round" } }),
+    p("M96 438 a24 24 0 0 0 26 8", "none",
+      { a: { stroke: "#d90429", "stroke-width": 7, "stroke-linecap": "round" },
+        diff: "The cat lost its red collar", hit: [108, 442, 38], alt: { hide: true } }),
+    c(112, 450, 6, "#f2b705"),
+    /* little table */
+    e(330, 424, 52, 12, "#ffffff"), ln(330, 432, 330, 462, "#8a5a44", 7),
+    ln(308, 462, 352, 462, "#8a5a44", 7),
+    r(312, 398, 24, 18, "#d95f4b", { a: { rx: 4 } }),
+    p("M318 392 q4 -8 0 -14 M330 392 q4 -8 0 -14", "none",
+      { a: { stroke: "#b8a07e", "stroke-width": 3.4, "stroke-linecap": "round" } }),
   ],
 };
 
-/* ============================ SCENE 3: GARDEN ============================ */
+/* ============================ SCENE 3 =============================== */
 const garden = {
-  name:'Grandma\u2019s Garden', time:210,
-  sky:['#cdeffd','#eefbe8'],
-  diffs:[
-    {id:'kite',   x:478, y:96,  r:46, label:'the kite changed its colours'},
-    {id:'apple',  x:150, y:196, r:44, label:'an apple fell from the tree'},
-    {id:'house',  x:330, y:210, r:44, label:'the birdhouse roof was repainted'},
-    {id:'fence',  x:452, y:330, r:42, label:'one fence picket is painted blue'},
-    {id:'butter', x:238, y:322, r:40, label:'the butterfly changed its wings'},
-    {id:'duck',   x:470, y:448, r:46, label:'the duck lost its duckling'},
-    {id:'flower', x:104, y:446, r:42, label:'a sunflower turned pink'},
-    {id:'can',    x:300, y:452, r:44, label:'the watering can sprang a flower'},
-  ],
-  els:[
-    R(0,0,600,520,'url(#sky)'),
-    C(84,78,34,'#ffd94d'), C(84,78,34,'none',{s:'#f0a832',w:4}),
-    ...cloud(232,72,.9,'#ffffff'), ...cloud(392,58,.7,'#ffffff'),
-    P('478,44 516,96 478,148 440,96','#e4572e',{alt:{f:'#7d5ba6'}}),
-    P('478,44 516,96 478,96','#f2c230',{alt:{f:'#2ec4b6'}}),
-    L(440,96,516,96,'#8a5a3a',3), L(478,44,478,148,'#8a5a3a',3),
-    D('M 478 148 Q 452 196 486 232 Q 512 262 488 300','none',{s:'#8a5a3a',w:3}),
-    P('470,196 488,206 470,216','#e4572e'), P('492,252 510,262 492,272','#2e8b6e'),
-    R(0,300,600,220,'#79c25f'), R(0,300,600,12,'#93d178'),
-    P('262,520 338,520 316,372 284,372','#e8d9b0'),
-    E(300,492,30,12,'#d9c48f'), E(300,448,24,10,'#d9c48f'), E(300,410,18,8,'#d9c48f'),
-    P('138,372 150,258 166,258 176,372','#8a5a3a'),
-    C(104,214,56,'#3e8e4f'), C(196,206,58,'#47a05a'), C(150,158,62,'#55b368'),
-    C(112,196,11,'#d64541'), C(150,150,11,'#d64541'),
-    C(196,196,11,'#d64541',{alt:{hide:true}}),
-    C(150,224,11,'#e4572e'), C(96,238,10,'#d64541'), C(210,240,10,'#d64541'),
-    L(330,372,330,262,'#8a5a3a',10),
-    R(296,196,68,72,'#f2c230'), P('288,198 330,158 372,198','#c8553d',{alt:{f:'#2e86ab'}}),
-    C(330,224,15,'#5b3a24'), L(316,252,344,252,'#8a5a3a',6,{round:true}),
-    C(330,224,7,'#7fd4e8'),
-    ...[0,1,2,3,4,5].map(i=>{
-      const x=398+i*36;
-      const o = i===2 ? {alt:{f:'#3a86c8'}} : {};
-      return P(`${x},330 ${x+13},312 ${x+26},330 ${x+26},396 ${x},396`,'#fdf3e0',o);
+  id: "garden", title: "Sunny Garden", icon: "🌻", time: 210,
+  sub: "Apples, a frog, a butterfly — and eight differences hiding in the green.",
+  els: [
+    r(0, 0, W, 300, "#bfe7f5"), r(0, 0, W, 110, "#a8dcf2"),
+    c(84, 74, 44, "#ffe9a8", { a: { opacity: .55 } }), c(84, 74, 30, "#ffd166"),
+    cloud(210, 84, .9, "#ffffff"),
+    cloud(452, 66, 1, "#ffffff", { diff: "A cloud floated away",
+        hit: [504, 50, 54], alt: { hide: true } }),
+    pg("0,300 180,238 380,300", "#a5d6a7"), pg("320,300 520,246 640,300", "#93c996"),
+    r(0, 292, W, 188, "#7fbf5f"), r(0, 292, W, 34, "#93cf72"),
+    /* fence */
+    ...Array.from({ length: 12 }, (_, i) => {
+      const x = 8 + i * 54;
+      return pg(`${x},330 ${x+16},312 ${x+32},330 ${x+32},384 ${x},384`,
+                i % 2 ? "#e8dcc0" : "#f2e8d0");
     }),
-    R(392,342,196,10,'#e8dcc0'), R(392,372,196,10,'#e8dcc0'),
-    E(70,368,58,34,'#47a05a'), E(540,404,64,36,'#47a05a'), E(238,388,44,26,'#55b368'),
-    ...flower(56,440,'#e4572e'),
-    ...flower(104,446,'#f2c230','#8a5a3a',{alt:{f:'#f28bb4'}}),
-    ...flower(152,440,'#7d5ba6'), ...flower(200,452,'#fdf3e0'),
-    ...flower(392,452,'#e4572e'), ...flower(540,470,'#7d5ba6'),
-    E(222,312,20,13,'#f28bb4',{rot:'-30 222 312',alt:{f:'#3a86c8'}}),
-    E(254,312,20,13,'#f28bb4',{rot:'30 254 312',alt:{f:'#3a86c8'}}),
-    E(224,334,15,10,'#e56ba0',{rot:'24 224 334',alt:{f:'#7fd4e8'}}),
-    E(252,334,15,10,'#e56ba0',{rot:'-24 252 334',alt:{f:'#7fd4e8'}}),
-    E(238,322,6,17,'#33475e'),
-    L(238,306,226,292,'#33475e',3,{round:true}), L(238,306,250,292,'#33475e',3,{round:true}),
-    R(272,438,58,44,'#2e8b6e',{rx:8}),
-    P('272,452 238,428 248,416 276,436','#2e8b6e'),
-    D('M 330 446 Q 360 452 352 476','none',{s:'#2e8b6e',w:9,round:true}),
-    ...flower(240,398,'#e4572e','#ffd94d',{onlyR:true}),
-    E(478,466,104,42,'#57a8c9'), E(478,460,92,34,'#7fc4de'),
-    E(462,452,34,20,'#fdf3e0'), C(492,434,15,'#fdf3e0'),
-    P('504,434 524,440 504,446','#f08c2e'), C(496,430,3.5,'#33475e'),
-    E(414,466,20,12,'#ffe08a',{alt:{hide:true}}),
-    C(432,454,10,'#ffe08a',{alt:{hide:true}}),
-    P('440,454 452,458 440,462','#f08c2e',{alt:{hide:true}}),
-    E(96,498,26,12,'#b8a6d9'), C(66,484,17,'#e4572e'),
-    D('M 58 484 a 8 8 0 1 1 16 0 a 5 5 0 1 0 -10 0','none',{s:'#fdf3e0',w:3.5}),
-    P('520,372 552,372 536,344','#d64541'), R(528,372,16,22,'#fdf3e0'),
-    C(530,360,4,'#fdf3e0'), C(544,366,3,'#fdf3e0'),
+    r(0, 338, W, 9, "#d9c9a3"), r(0, 364, W, 9, "#d9c9a3"),
+    /* apple tree */
+    p("M118 400 q-6 -90 10 -150 l26 0 q14 60 8 150 Z", "#7a5230"),
+    ln(132, 300, 84, 244, "#7a5230", 15), ln(144, 292, 196, 238, "#7a5230", 15),
+    c(140, 196, 86, "#4e9b47"), c(78, 232, 52, "#5cab52"), c(204, 230, 54, "#5cab52"),
+    c(112, 158, 44, "#6cbf5f"), c(182, 160, 42, "#6cbf5f"),
+    ...[[96, 196], [150, 138], [196, 206], [128, 240], [76, 238]].map(([x, y]) =>
+      c(x, y, 11, "#e63946")),
+    c(168, 252, 11, "#e63946", { diff: "An apple was picked",
+        hit: [168, 252, 36], alt: { hide: true } }),
+    ...[[96, 196], [150, 138], [196, 206]].map(([x, y]) => c(x - 4, y - 4, 3.6, "#ffb3c7")),
+    /* birdhouse */
+    ln(540, 400, 540, 268, "#7a5230", 10),
+    r(506, 196, 68, 76, "#f2b705", { a: { rx: 8 } }),
+    pg("496,200 584,200 540,158", "#c75146", { diff: "The birdhouse roof turned blue",
+        hit: [540, 182, 44], alt: { fill: "#3a86ff" } }),
+    c(540, 228, 15, "#5b4636"), ln(522, 256, 558, 256, "#7a5230", 7),
+    c(540, 222, 8, "#4cc9f0"), pg("547,220 558,224 547,228", "#f2b705"),
+    /* pond + frog */
+    e(472, 424, 118, 44, "#7fd1e8"), e(472, 418, 100, 34, "#a5e3f5"),
+    e(424, 420, 26, 11, "#4e9b47"), c(416, 414, 8, "#ff8fab"),
+    e(528, 436, 22, 10, "#4e9b47"),
+    e(486, 402, 24, 17, "#5cab52"),
+    c(474, 388, 9, "#5cab52"), c(498, 388, 9, "#5cab52"),
+    c(474, 388, 4.4, "#21303c"), c(498, 388, 4.4, "#21303c"),
+    p("M474 404 q12 8 24 0", "none",
+      { a: { stroke: "#2f6b2c", "stroke-width": 3.4, "stroke-linecap": "round" } }),
+    /* path stones */
+    e(268, 462, 40, 15, "#d9d2c2"), e(292, 428, 34, 13, "#cfc6b2"),
+    e(310, 400, 28, 11, "#d9d2c2", { diff: "A stepping stone slid sideways",
+        hit: [310, 400, 38], alt: { cx: 348 } }),
+    e(322, 376, 22, 9, "#cfc6b2"),
+    /* flower beds */
+    e(120, 446, 104, 30, "#6b4a2f"), e(120, 440, 96, 24, "#7d5836"),
+    ...flower(58, 424, "#ff8fab"), ...flower(104, 414, "#ffd166"),
+    ...flower(150, 424, "#b388ff"), ...flower(188, 416, "#ff8fab"),
+    e(356, 452, 66, 22, "#6b4a2f"),
+    ...flower(322, 434, "#4cc9f0"),
+    ...flower(362, 428, "#ff8fab", { diff: "A flower changed colour",
+        hit: [362, 428, 36], alt: { fill: "#f2b705" } }),
+    ...flower(396, 436, "#ffffff"),
+    /* bench */
+    r(214, 330, 118, 13, "#a97c50", { a: { rx: 5 } }),
+    r(214, 352, 118, 13, "#a97c50", { a: { rx: 5 } }),
+    r(208, 378, 130, 14, "#8a653f", { a: { rx: 5 } }),
+    ln(228, 392, 228, 420, "#5b4636", 9), ln(318, 392, 318, 420, "#5b4636", 9),
+    ln(224, 343, 224, 378, "#5b4636", 8), ln(322, 343, 322, 378, "#5b4636", 8),
+    /* watering can */
+    p("M392 372 h52 v44 h-52 Z", "#3a86ff", { diff: "The watering can turned red",
+        hit: [418, 394, 44], alt: { fill: "#e63946" } }),
+    pg("392,384 362,362 354,374 392,402", "#3a86ff"),
+    e(356, 366, 11, 8, "#2b6cb0"),
+    p("M444 380 q26 6 20 30", "none",
+      { a: { stroke: "#2b6cb0", "stroke-width": 9, "stroke-linecap": "round" } }),
+    p("M402 372 q16 -20 32 0", "none",
+      { a: { stroke: "#2b6cb0", "stroke-width": 8, "stroke-linecap": "round" } }),
+    /* mushrooms */
+    r(40, 376, 18, 26, "#fff3d6", { a: { rx: 7 } }),
+    p("M18 380 a31 24 0 0 1 62 0 Z", "#e63946"),
+    c(38, 366, 6, "#ffffff"), c(60, 372, 5, "#ffffff"),
+    c(50, 358, 5.5, "#ffffff", { diff: "A mushroom spot faded",
+        hit: [50, 362, 36], alt: { hide: true } }),
+    r(586, 382, 14, 20, "#fff3d6", { a: { rx: 6 } }),
+    p("M568 386 a25 19 0 0 1 50 0 Z", "#f4845f"),
+    c(586, 374, 5, "#ffffff"), c(602, 380, 4, "#ffffff"),
+    /* butterfly */
+    e(292, 150, 26, 17, "#b388ff", { a: { transform: "rotate(-28 292 150)" },
+        diff: "The butterfly changed colour", hit: [316, 152, 46],
+        alt: { fill: "#ff8fab" } }),
+    e(340, 150, 26, 17, "#b388ff", { a: { transform: "rotate(28 340 150)" },
+        alt: { fill: "#ff8fab" } }),
+    e(298, 178, 19, 13, "#9d6bff", { a: { transform: "rotate(24 298 178)" },
+        alt: { fill: "#ffb3c7" } }),
+    e(334, 178, 19, 13, "#9d6bff", { a: { transform: "rotate(-24 334 178)" },
+        alt: { fill: "#ffb3c7" } }),
+    e(316, 166, 7, 24, "#3d348b"),
+    p("M312 144 q-12 -18 -24 -20 M320 144 q12 -18 24 -20", "none",
+      { a: { stroke: "#3d348b", "stroke-width": 3.4, "stroke-linecap": "round" } }),
+    c(288, 124, 4.5, "#3d348b"), c(344, 124, 4.5, "#3d348b"),
+    /* grass tufts */
+    ...[36, 238, 452, 606].map(x =>
+      p(`M${x} 470 q3 -18 8 -24 q2 12 6 24 q5 -14 11 -20 q1 12 4 20 Z`, "#5cab52")),
   ],
 };
 
-const SCENES = [harbor, bakery, garden];
+const SCENES = [harbour, bakery, garden];
 
-/* ============================ RENDERING ============================ */
-function el(tag, attrs){
-  const n = document.createElementNS(SVGNS, tag);
-  for (const [k,v] of Object.entries(attrs)) n.setAttribute(k, v);
-  return n;
+/* --- rendering ------------------------------------------------------- */
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function shapeSVG(sh, side) {
+  const alt = side === "R" ? sh.alt : null;
+  if (side === "L" && sh.baseHide) return "";
+  if (alt && alt.hide) return "";
+  const attrs = { ...sh.attrs, ...(alt || {}) };
+  delete attrs.hide;
+  const attrStr = Object.entries(attrs)
+    .map(([k, v]) => `${k}="${esc(v)}"`).join(" ");
+  let text = sh.text || "";
+  if (side === "R" && sh.altText) text = sh.altText;
+  if (sh.tag === "text") return `<text ${attrStr}>${esc(text)}</text>`;
+  return `<${sh.tag} ${attrStr}/>`;
 }
-function drawElement(svg, e, side){
-  if (e.onlyR && side === 0) return;
-  let p = e;
-  if (side === 1 && e.alt){
-    if (e.alt.hide) return;
-    p = {...e, ...e.alt};
+function sceneSVG(scene, side, state) {
+  const body = scene.els.map(sh => shapeSVG(sh, side)).join("");
+  const markers = state.diffs.map((d, i) => {
+    if (!state.found.has(i)) return "";
+    const [cx, cy, r] = d.hit;
+    return `<g class="marker${state.justFound === i ? " pop" : ""}">
+      <circle class="ring" cx="${cx}" cy="${cy}" r="${r}"/>
+      <path class="tick" d="M${cx - r * .42} ${cy + 2} l${r * .3} ${r * .34} l${r * .58} ${-r * .66}"/>
+    </g>`;
+  }).join("");
+  let extra = "";
+  if (state.hintIdx != null && !state.found.has(state.hintIdx)) {
+    const [cx, cy, r] = state.diffs[state.hintIdx].hit;
+    extra += `<circle class="hintring" cx="${cx}" cy="${cy}" r="${r + 8}"/>`;
   }
-  const common = {};
-  if (p.op !== undefined) common.opacity = p.op;
-  if (p.rot) common.transform = `rotate(${p.rot})`;
-  if (p.s) { common.stroke = p.s; common['stroke-width'] = p.w || 3; }
-  if (p.round) common['stroke-linecap'] = 'round';
-  let n = null;
-  if (p.k === 'rect')
-    n = el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,fill:p.f,rx:p.rx||0,...common});
-  else if (p.k === 'circle')
-    n = el('circle',{cx:p.x,cy:p.y,r:p.r,fill:p.f,...common});
-  else if (p.k === 'ellipse')
-    n = el('ellipse',{cx:p.x,cy:p.y,rx:p.rx,ry:p.ry,fill:p.f,...common});
-  else if (p.k === 'poly')
-    n = el('polygon',{points:p.pts,fill:p.f,...common});
-  else if (p.k === 'line')
-    n = el('line',{x1:p.x1,y1:p.y1,x2:p.x2,y2:p.y2,stroke:p.s,
-                   'stroke-width':p.w||4,...common});
-  else if (p.k === 'path')
-    n = el('path',{d:p.d,fill:p.f,...common});
-  else if (p.k === 'text'){
-    n = el('text',{x:p.x,y:p.y,fill:p.f,'font-size':p.size,
-                   'text-anchor':p.anchor||'start',
-                   'font-family':'Georgia,serif',
-                   'font-weight':p.bold?'bold':'normal',...common});
-    n.textContent = p.str;
+  if (state.wrong && state.wrong.side === side) {
+    const { x, y } = state.wrong;
+    extra += `<g class="wrongx"><line x1="${x-16}" y1="${y-16}" x2="${x+16}" y2="${y+16}"/>
+              <line x1="${x+16}" y1="${y-16}" x2="${x-16}" y2="${y+16}"/></g>`;
   }
-  if (n) svg.appendChild(n);
-}
-function drawScene(svg, scene, side){
-  svg.innerHTML = '';
-  const defs = el('defs',{});
-  const grad = el('linearGradient',{id:'sky',x1:0,y1:0,x2:0,y2:1});
-  grad.appendChild(el('stop',{offset:'0%','stop-color':scene.sky[0]}));
-  grad.appendChild(el('stop',{offset:'100%','stop-color':scene.sky[1]}));
-  defs.appendChild(grad);
-  svg.appendChild(defs);
-  for (const e of scene.els) drawElement(svg, e, side);
-  const layer = el('g',{class:'fx'});
-  svg.appendChild(layer);
-  return layer;
+  if (state.cross.side === side && state.playing) {
+    const { x, y } = state.cross;
+    extra += `<g class="cross"><circle cx="${x}" cy="${y}" r="17"/>
+      <line x1="${x-26}" y1="${y}" x2="${x-8}" y2="${y}"/><line x1="${x+8}" y1="${y}" x2="${x+26}" y2="${y}"/>
+      <line x1="${x}" y1="${y-26}" x2="${x}" y2="${y-8}"/><line x1="${x}" y1="${y+8}" x2="${x}" y2="${y+26}"/></g>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(scene.title)} ${side === "L" ? "left" : "right"} picture">${body}${markers}${extra}</svg>`;
 }
 
-/* ============================ GAME STATE ============================ */
+/* --- game state ------------------------------------------------------ */
+const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
+const shot = params.get("shot");
 const state = {
-  scene: Math.min(2, Math.max(0, parseInt(params.get('scene') || '0', 10) || 0)),
-  found: new Set(), score: 0, misses: 0, hints: 3,
-  timeLeft: 0, playing: false, paused: false, over: false,
-  cross: {side:0, x:300, y:260}, muted: false, combo: 0,
-  hintId: null, wrongAt: null,
+  sceneIdx: 0, diffs: [], found: new Set(), score: 0, combo: 0,
+  hints: 3, timeLeft: 0, playing: false, paused: false, over: false,
+  hintIdx: null, hintTimer: 0, wrong: null, justFound: null,
+  cross: { side: "L", x: W / 2, y: H / 2 }, muted: false, tick: null,
+  totalScore: 0, cleared: new Set(),
 };
-let fxL = null, fxR = null, timer = null, audio = null;
-
-function beep(freq, dur=0.12, type='sine', gain=0.06){
+let audio = null;
+function beep(freq, dur = .12, type = "sine", gain = .08) {
   if (state.muted) return;
-  try{
+  try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     const o = audio.createOscillator(), g = audio.createGain();
     o.type = type; o.frequency.value = freq;
     g.gain.setValueAtTime(gain, audio.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
-    o.connect(g).connect(audio.destination);
-    o.start(); o.stop(audio.currentTime + dur);
-  }catch(_){ /* sound is decoration only */ }
+    g.gain.exponentialRampToValueAtTime(.0001, audio.currentTime + dur);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+  } catch (_) { /* sound is decoration */ }
 }
-const scene = () => SCENES[state.scene];
-const remain = () => scene().diffs.length - state.found.size;
+const fmt = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 
-function fmtClock(s){
-  s = Math.max(0, Math.ceil(s));
-  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function loadScene(idx, { keepScore = false } = {}) {
+  state.sceneIdx = idx;
+  const scene = SCENES[idx];
+  state.diffs = scene.els.filter(s => s.diff);
+  state.found = new Set(); state.combo = 0; state.hints = 3;
+  state.timeLeft = scene.time; state.hintIdx = null; state.wrong = null;
+  state.justFound = null; state.over = false; state.paused = false;
+  if (!keepScore) { state.score = 0; state.totalScore = 0; }
+  $("sceneSub").textContent = `${scene.icon} ${scene.title} — ${scene.sub}`;
+  $("capL").textContent = scene.title; $("capR").textContent = scene.title;
+  document.querySelectorAll(".tab").forEach((t, i) =>
+    t.setAttribute("aria-selected", i === idx ? "true" : "false"));
+  render();
 }
-function say(text){ $('msg').textContent = text; }
+function render() {
+  const scene = SCENES[state.sceneIdx];
+  $("sceneL").innerHTML = sceneSVG(scene, "L", state);
+  $("sceneR").innerHTML = sceneSVG(scene, "R", state);
+  $("panelL").classList.toggle("active", state.cross.side === "L");
+  $("panelR").classList.toggle("active", state.cross.side === "R");
+  const left = state.diffs.length - state.found.size;
+  $("remaining").textContent = left;
+  $("dots").innerHTML = state.diffs.map((_, i) =>
+    `<i class="${state.found.has(i) ? "found" : ""}"></i>`).join("");
+  $("timer").textContent = fmt(state.timeLeft);
+  const bar = $("timerbar");
+  bar.firstElementChild.style.width =
+    `${Math.max(0, state.timeLeft / scene.time * 100)}%`;
+  bar.classList.toggle("low", state.timeLeft <= 30 && state.playing);
+  $("score").textContent = state.score;
+  $("combo").textContent = `combo ×${state.combo}`;
+  $("hints").textContent = state.hints;
+  $("hintBtn").disabled = !state.playing || state.hints <= 0;
+  $("pauseBtn").textContent = state.paused ? "▶ Resume" : "⏸ Pause";
+  $("live").textContent = `${left} differences still hiding. Score ${state.score}.`;
+}
+let toastTimer = 0;
+function toast(msg, kind = "") {
+  const t = $("toast");
+  t.textContent = msg; t.className = `toast show ${kind}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2100);
+}
+function showOverlay({ icon, title, text, primary, secondary = null, rules = true, picks = false }) {
+  $("ovIcon").textContent = icon; $("ovTitle").textContent = title;
+  $("ovText").innerHTML = text;
+  $("ovPrimary").textContent = primary;
+  $("ovSecondary").hidden = !secondary;
+  if (secondary) $("ovSecondary").textContent = secondary;
+  $("ovRules").style.display = rules ? "" : "none";
+  $("ovScenes").style.display = picks ? "" : "none";
+  $("overlay").hidden = false;
+}
+const hideOverlay = () => { $("overlay").hidden = true; };
 
-function renderHud(){
-  $('sceneLabel').textContent =
-    `Level ${state.scene+1} of ${SCENES.length} · ${scene().name}`;
-  $('remainBig').textContent = remain();
-  $('remainWords').textContent = remain() === 1
-    ? 'difference still hiding' : 'differences still hiding';
-  $('dots').innerHTML = scene().diffs.map(d =>
-    `<span class="dot ${state.found.has(d.id)?'on':''}">${state.found.has(d.id)?'✓':''}</span>`
-  ).join('');
-  $('score').textContent = state.score;
-  $('misses').textContent = state.misses;
-  $('hintPips').textContent = '●'.repeat(state.hints) + '○'.repeat(3 - state.hints);
-  $('clock').textContent = fmtClock(state.timeLeft);
-  const pct = Math.max(0, Math.min(100, state.timeLeft / scene().time * 100));
-  $('timebar').style.width = pct + '%';
-  $('timebar').className = state.timeLeft <= 30 ? 'low' : '';
-  $('hintBtn').disabled = state.hints <= 0 || !state.playing || state.over;
-  document.querySelectorAll('#sceneBtns button').forEach((b,i)=>{
-    b.className = i === state.scene ? 'on' : '';
+function startClock() {
+  stopClock();
+  state.tick = setInterval(() => {
+    if (!state.playing || state.paused) return;
+    state.timeLeft -= 1;
+    if (state.timeLeft <= 10 && state.timeLeft > 0) beep(880, .07, "square", .04);
+    if (state.timeLeft <= 0) { state.timeLeft = 0; render(); return timeUp(); }
+    render();
+  }, 1000);
+}
+const stopClock = () => { if (state.tick) clearInterval(state.tick); state.tick = null; };
+
+function begin(idx = state.sceneIdx, keepScore = false) {
+  loadScene(idx, { keepScore });
+  state.playing = true; hideOverlay(); render(); startClock();
+  toast(`${SCENES[idx].icon} ${SCENES[idx].title} — find all 8!`, "good");
+}
+function guess(side, x, y) {
+  if (!state.playing || state.paused || state.over) return;
+  state.cross = { side, x, y };
+  let best = -1, bestD = Infinity;
+  state.diffs.forEach((d, i) => {
+    const dist = Math.hypot(x - d.hit[0], y - d.hit[1]);
+    if (dist <= d.hit[2] + 8 && dist < bestD) { best = i; bestD = dist; }
   });
-  $('frameL').classList.toggle('active', state.cross.side === 0 && state.playing);
-  $('frameR').classList.toggle('active', state.cross.side === 1 && state.playing);
-}
-
-function drawFx(){
-  for (const [layer, side] of [[fxL,0],[fxR,1]]){
-    if (!layer) continue;
-    layer.innerHTML = '';
-    for (const d of scene().diffs){
-      if (!state.found.has(d.id)) continue;
-      layer.appendChild(el('circle',{cx:d.x,cy:d.y,r:d.r,class:'marker-ring'}));
-      const bx = d.x + d.r*0.72, by = d.y - d.r*0.72;
-      layer.appendChild(el('circle',{cx:bx,cy:by,r:15,class:'marker-badge'}));
-      layer.appendChild(el('path',{
-        d:`M ${bx-7} ${by} L ${bx-2} ${by+6} L ${bx+8} ${by-6}`,class:'marker-check'}));
-    }
-    if (state.hintId){
-      const d = scene().diffs.find(v => v.id === state.hintId);
-      if (d) layer.appendChild(el('circle',
-        {cx:d.x,cy:d.y,r:d.r+8,class:'hint-ring'}));
-    }
-    if (state.wrongAt && state.wrongAt.side === side){
-      const {x,y} = state.wrongAt, r = 15;
-      layer.appendChild(el('path',{d:`M ${x-r} ${y-r} L ${x+r} ${y+r}`,class:'wrong-x'}));
-      layer.appendChild(el('path',{d:`M ${x+r} ${y-r} L ${x-r} ${y+r}`,class:'wrong-x'}));
-    }
-    if (state.playing && !state.paused && state.cross.side === side){
-      const {x,y} = state.cross;
-      layer.appendChild(el('circle',{cx:x,cy:y,r:17,class:'cross'}));
-      layer.appendChild(el('path',{d:`M ${x-26} ${y} H ${x-8} M ${x+8} ${y} H ${x+26} `+
-                                     `M ${x} ${y-26} V ${y-8} M ${x} ${y+8} V ${y+26}`,
-                                     class:'cross'}));
-    }
-  }
-}
-function refresh(){ renderHud(); drawFx(); }
-
-function startScene(idx, keepScore=false){
-  state.scene = idx;
-  state.found = new Set();
-  state.misses = 0; state.hints = 3; state.combo = 0;
-  state.timeLeft = scene().time;
-  state.playing = true; state.paused = false; state.over = false;
-  state.hintId = null; state.wrongAt = null;
-  state.cross = {side:0, x:300, y:260};
-  if (!keepScore) state.score = 0;
-  fxL = drawScene($('svgL'), scene(), 0);
-  fxR = drawScene($('svgR'), scene(), 1);
-  $('overlay').classList.remove('show');
-  $('pauseBtn').textContent = 'Pause (P)';
-  say(`Two pictures, almost twins. ${scene().diffs.length} differences are hiding in ${scene().name}.`);
-  clearInterval(timer);
-  timer = setInterval(tick, 250);
-  refresh();
-}
-function tick(){
-  if (!state.playing || state.paused || state.over) return;
-  state.timeLeft -= 0.25;
-  if (state.timeLeft <= 0){ state.timeLeft = 0; endScene(false); }
-  refresh();
-}
-function endScene(won){
-  state.over = true; state.playing = false;
-  clearInterval(timer);
-  let bonus = 0;
-  if (won){
-    bonus = Math.ceil(state.timeLeft) * 2 + state.hints * 25;
-    state.score += bonus;
-    beep(660,.16); setTimeout(()=>beep(880,.22),140);
-  } else beep(180,.35,'triangle');
-  const last = state.scene >= SCENES.length - 1;
-  $('ovTitle').textContent = won
-    ? (last ? 'Every twin unmasked!' : 'Scene complete!')
-    : 'Time\u2019s up';
-  $('ovText').textContent = won
-    ? `You found all ${scene().diffs.length} differences in ${scene().name} ` +
-      `with ${fmtClock(state.timeLeft)} to spare. Time and hint bonus +${bonus}. ` +
-      `Score so far: ${state.score}.`
-    : `${remain()} difference${remain()===1?' was':'s were'} still hiding in ` +
-      `${scene().name}. Score so far: ${state.score}.`;
-  $('ovBtn').textContent = won && !last ? 'Next scene' : 'Play again';
-  $('overlay').classList.add('show');
-  refresh();
-}
-
-function guess(side, x, y){
-  if (!state.playing || state.paused || state.over) return;
-  state.cross = {side, x, y};
-  const hit = scene().diffs.find(d =>
-    !state.found.has(d.id) && Math.hypot(d.x-x, d.y-y) <= d.r);
-  if (hit){
-    state.found.add(hit.id);
-    state.combo += 1;
-    const gain = 100 + (state.combo - 1) * 20;
-    state.score += gain;
-    if (state.hintId === hit.id) state.hintId = null;
-    state.wrongAt = null;
-    beep(740,.12); setTimeout(()=>beep(990,.14),90);
-    say(remain() === 0
-      ? `Found: ${hit.label}. That was the last one!`
-      : `Found: ${hit.label}. +${gain} · ${remain()} to go.`);
-    refresh();
-    if (remain() === 0) setTimeout(()=>endScene(true), 650);
+  if (best >= 0 && state.found.has(best)) { render(); return; }  // already circled: no penalty
+  if (best >= 0) {
+    state.found.add(best); state.justFound = best; state.combo += 1;
+    const pts = 100 + (state.combo - 1) * 25;
+    state.score += pts;
+    if (state.hintIdx === best) state.hintIdx = null;
+    beep(660 + state.combo * 60, .14); setTimeout(() => beep(990 + state.combo * 60, .16), 90);
+    toast(`✔ ${state.diffs[best].diff}  +${pts}`, "good");
+    render();
+    setTimeout(() => { state.justFound = null; if (state.playing) render(); }, 450);
+    if (state.found.size === state.diffs.length) winScene();
   } else {
-    const already = scene().diffs.some(d =>
-      state.found.has(d.id) && Math.hypot(d.x-x, d.y-y) <= d.r);
-    if (already){ say('That one is already circled. Keep hunting.'); refresh(); return; }
-    state.misses += 1; state.combo = 0;
+    state.combo = 0; state.score = Math.max(0, state.score - 25);
     state.timeLeft = Math.max(0, state.timeLeft - 5);
-    state.wrongAt = {side, x, y};
-    beep(220,.18,'square',.04);
-    say('No difference there — the twins agree. −5 seconds.');
-    const frame = side === 0 ? $('frameL') : $('frameR');
-    frame.classList.remove('shake'); void frame.offsetWidth;
-    frame.classList.add('shake');
-    setTimeout(()=>{ state.wrongAt = null; drawFx(); }, 900);
-    if (state.timeLeft <= 0){ refresh(); endScene(false); return; }
-    refresh();
+    state.wrong = { side, x, y };
+    beep(170, .2, "sawtooth", .06);
+    toast("✖ Same on both sides — −5s, −25 pts", "bad");
+    const panel = side === "L" ? $("panelL") : $("panelR");
+    panel.classList.remove("shake"); void panel.offsetWidth; panel.classList.add("shake");
+    render();
+    setTimeout(() => { state.wrong = null; if (state.playing) render(); }, 650);
+    if (state.timeLeft <= 0) timeUp();
   }
 }
-function useHint(){
-  if (!state.playing || state.paused || state.over || state.hints <= 0) return;
-  const left = scene().diffs.filter(d => !state.found.has(d.id));
-  if (!left.length) return;
-  state.hints -= 1;
-  state.score = Math.max(0, state.score - 40);
-  state.hintId = left[Math.floor(Math.random()*left.length)].id;
-  beep(520,.15,'sine',.05);
-  say('A dashed ring is circling one hiding spot. −40 points.');
-  refresh();
-  setTimeout(()=>{ state.hintId = null; drawFx(); }, 2600);
+function winScene() {
+  state.playing = false; state.over = true; stopClock();
+  const timeBonus = state.timeLeft * 2, hintBonus = state.hints * 50;
+  state.score += timeBonus + hintBonus;
+  state.cleared.add(state.sceneIdx);
+  const allDone = state.cleared.size === SCENES.length;
+  beep(784, .16); setTimeout(() => beep(988, .16), 140); setTimeout(() => beep(1319, .3), 280);
+  render();
+  const next = (state.sceneIdx + 1) % SCENES.length;
+  showOverlay({
+    icon: "🏆",
+    title: allDone ? "Every picture solved!" : `${SCENES[state.sceneIdx].title} solved!`,
+    text: `All <b>8 differences</b> found with <b>${fmt(state.timeLeft)}</b> to spare.<br>` +
+          `Time bonus +${timeBonus} · unused hints +${hintBonus} · <b>score ${state.score}</b>` +
+          (allDone ? "<br>You have cleared all three scenes — play again to beat your score!" : ""),
+    primary: allDone ? "▶ Play again" : `▶ Next: ${SCENES[next].title}`,
+    secondary: "Replay this scene", rules: false,
+  });
+  $("ovPrimary").onclick = () => begin(allDone ? 0 : next, !allDone);
+  $("ovSecondary").onclick = () => begin(state.sceneIdx);
 }
-function togglePause(){
-  if (!state.playing || state.over) return;
-  state.paused = !state.paused;
-  $('pauseBtn').textContent = state.paused ? 'Resume (P)' : 'Pause (P)';
-  say(state.paused ? 'Paused. The twins wait patiently.' : 'Back to the hunt.');
-  refresh();
+function timeUp() {
+  if (state.over) return;
+  state.playing = false; state.over = true; stopClock(); render();
+  beep(220, .35, "triangle", .07);
+  const left = state.diffs.length - state.found.size;
+  showOverlay({
+    icon: "⏰", title: "Out of time!",
+    text: `<b>${left}</b> difference${left === 1 ? "" : "s"} stayed hidden in ` +
+          `<b>${SCENES[state.sceneIdx].title}</b>. Score so far: <b>${state.score}</b>. ` +
+          `The twins are patient — have another look.`,
+    primary: "↻ Try this scene again", secondary: "Pick another scene", rules: false, picks: true,
+  });
+  $("ovPrimary").onclick = () => begin(state.sceneIdx);
+  $("ovSecondary").onclick = showStart;
+}
+function useHint() {
+  if (!state.playing || state.paused || state.hints <= 0) return;
+  const hidden = state.diffs.map((_, i) => i).filter(i => !state.found.has(i));
+  if (!hidden.length) return;
+  state.hints -= 1; state.score = Math.max(0, state.score - 40);
+  state.hintIdx = hidden[Math.floor(Math.random() * hidden.length)];
+  beep(1175, .18, "sine", .06);
+  toast("💡 A dashed ring marks one hiding spot (−40)", "");
+  render();
+  clearTimeout(state.hintTimer);
+  state.hintTimer = setTimeout(() => { state.hintIdx = null; if (state.playing) render(); }, 2800);
+}
+function togglePause(force) {
+  if (!state.playing) return;
+  state.paused = force != null ? force : !state.paused;
+  if (state.paused) {
+    showOverlay({ icon: "⏸", title: "Paused",
+      text: "The pictures are covered so the clock cannot sneak up on you.",
+      primary: "▶ Keep looking", secondary: "Restart scene", rules: false });
+    $("ovPrimary").onclick = () => togglePause(false);
+    $("ovSecondary").onclick = () => begin(state.sceneIdx);
+  } else hideOverlay();
+  render();
+}
+function showStart() {
+  state.playing = false; state.paused = false; stopClock();
+  showOverlay({
+    icon: "🔍", title: "Spot the difference",
+    text: "Each pair of pictures hides exactly <b>eight differences</b>. " +
+          "Click a spot where the twins disagree — on <b>either</b> picture — " +
+          "and it is circled in green on both. Beat the clock, chain combos, " +
+          "and spend your three hints wisely.",
+    primary: `▶ Start: ${SCENES[state.sceneIdx].title}`, rules: true, picks: true,
+  });
+  $("ovPrimary").onclick = () => begin(state.sceneIdx);
+  render();
 }
 
-/* ============================ INPUT ============================ */
-function svgPoint(svg, ev){
-  const r = svg.getBoundingClientRect();
+/* --- input ----------------------------------------------------------- */
+function panelPoint(ev, side) {
+  const box = (side === "L" ? $("sceneL") : $("sceneR")).getBoundingClientRect();
   return {
-    x: Math.max(0, Math.min(600, (ev.clientX - r.left) / r.width * 600)),
-    y: Math.max(0, Math.min(520, (ev.clientY - r.top) / r.height * 520)),
+    x: Math.min(W, Math.max(0, (ev.clientX - box.left) / box.width * W)),
+    y: Math.min(H, Math.max(0, (ev.clientY - box.top) / box.height * H)),
   };
 }
-for (const [svg, side] of [[$('svgL'),0],[$('svgR'),1]]){
-  svg.addEventListener('pointerdown', ev=>{
-    const p = svgPoint(svg, ev);
-    guess(side, p.x, p.y);
+for (const side of ["L", "R"]) {
+  const node = side === "L" ? $("sceneL") : $("sceneR");
+  node.addEventListener("pointerdown", ev => {
+    const { x, y } = panelPoint(ev, side);
+    guess(side, x, y);
   });
-  svg.addEventListener('pointermove', ev=>{
-    if (!state.playing) return;
-    const p = svgPoint(svg, ev);
-    state.cross = {side, x:p.x, y:p.y};
-    drawFx();
-    $('frameL').classList.toggle('active', side === 0);
-    $('frameR').classList.toggle('active', side === 1);
-  });
+  node.addEventListener("focus", () => { state.cross.side = side; render(); });
 }
-document.addEventListener('keydown', ev=>{
-  const k = ev.key.toLowerCase();
-  const step = ev.shiftKey ? 6 : 22;
-  if (k === 'tab'){ ev.preventDefault();
-    state.cross.side = 1 - state.cross.side; refresh(); }
-  else if (k === 'arrowleft' || k === 'a'){
-    state.cross.x = Math.max(0, state.cross.x - step); drawFx(); }
-  else if (k === 'arrowright' || k === 'd'){
-    state.cross.x = Math.min(600, state.cross.x + step); drawFx(); }
-  else if (k === 'arrowup' || k === 'w'){
-    state.cross.y = Math.max(0, state.cross.y - step); drawFx(); }
-  else if (k === 'arrowdown' || k === 's'){
-    state.cross.y = Math.min(520, state.cross.y + step); drawFx(); }
-  else if (k === 'enter' || k === ' '){
-    ev.preventDefault(); guess(state.cross.side, state.cross.x, state.cross.y); }
-  else if (k === 'h') useHint();
-  else if (k === 'p') togglePause();
-  else if (k === 'r') startScene(state.scene, true);
-  else if (k === 'm'){ state.muted = !state.muted;
-    say(state.muted ? 'Sound off.' : 'Sound on.'); }
-  else if (k >= '1' && k <= '3') startScene(Number(k) - 1, true);
+document.addEventListener("keydown", ev => {
+  const k = ev.key;
+  if (k === "Tab") {                       // switch picture, keep it in-page
+    ev.preventDefault();
+    state.cross.side = state.cross.side === "L" ? "R" : "L";
+    (state.cross.side === "L" ? $("sceneL") : $("sceneR")).focus();
+    render(); return;
+  }
+  if (!state.playing && (k === "Enter" || k === " ") && !$("overlay").hidden) {
+    ev.preventDefault(); $("ovPrimary").click(); return;
+  }
+  const step = ev.shiftKey ? 4 : 18;
+  const move = { ArrowLeft: [-step, 0], a: [-step, 0], ArrowRight: [step, 0], d: [step, 0],
+                 ArrowUp: [0, -step], w: [0, -step], ArrowDown: [0, step], s: [0, step] }[k];
+  if (move) {
+    ev.preventDefault();
+    state.cross.x = Math.min(W, Math.max(0, state.cross.x + move[0]));
+    state.cross.y = Math.min(H, Math.max(0, state.cross.y + move[1]));
+    render(); return;
+  }
+  if (k === "Enter" || k === " ") {
+    ev.preventDefault(); guess(state.cross.side, state.cross.x, state.cross.y);
+  } else if (k === "h" || k === "H") useHint();
+  else if (k === "p" || k === "P" || k === "Escape") togglePause();
+  else if (k === "r" || k === "R") begin(state.sceneIdx);
+  else if (k === "m" || k === "M") toggleMute();
+  else if (["1", "2", "3"].includes(k)) begin(Number(k) - 1);
 });
-$('hintBtn').addEventListener('click', useHint);
-$('pauseBtn').addEventListener('click', togglePause);
-$('restartBtn').addEventListener('click', ()=>startScene(state.scene, true));
-$('ovBtn').addEventListener('click', ()=>{
-  if (state.over && remain() === 0 && state.scene < SCENES.length - 1)
-    startScene(state.scene + 1, true);
-  else if (state.over && remain() === 0)
-    startScene(0, false);
-  else startScene(state.scene, true);
-});
-$('sceneBtns').innerHTML = SCENES.map((s,i)=>
-  `<button type="button" data-scene="${i}">${i+1}. ${s.name}</button>`).join('');
-$('sceneBtns').addEventListener('click', ev=>{
-  const b = ev.target.closest('button[data-scene]');
-  if (b) startScene(Number(b.dataset.scene), true);
+function toggleMute() {
+  state.muted = !state.muted;
+  $("muteBtn").textContent = state.muted ? "🔇" : "🔊";
+  $("muteBtn").setAttribute("aria-pressed", String(state.muted));
+}
+$("hintBtn").onclick = useHint;
+$("pauseBtn").onclick = () => togglePause();
+$("restartBtn").onclick = () => begin(state.sceneIdx);
+$("muteBtn").onclick = toggleMute;
+
+/* scene tabs + overlay picker */
+SCENES.forEach((scene, i) => {
+  const b = document.createElement("button");
+  b.className = "tab"; b.type = "button";
+  b.textContent = `${scene.icon} ${scene.title}`;
+  b.setAttribute("aria-selected", i === 0 ? "true" : "false");
+  b.onclick = () => begin(i);
+  $("tabs").appendChild(b);
+  const pick = document.createElement("button");
+  pick.className = "btn"; pick.type = "button";
+  pick.textContent = `${scene.icon} ${scene.title}`;
+  pick.onclick = () => begin(i);
+  $("ovScenes").appendChild(pick);
 });
 
-/* Screenshot / demo states: ?shot=start|play|bakery|garden pre-plays a few
-   finds so a still frame shows markers, the counter and unfound spots. */
-function applyShot(){
-  const shot = params.get('shot');
-  if (!shot) return false;
-  if (shot === 'start'){
-    startScene(0);
-    state.playing = false; clearInterval(timer);
-    $('ovTitle').textContent = 'Twin Pictures';
-    $('ovText').textContent =
-      'Three pairs of almost-identical pictures. Eight differences hide in each pair. ' +
-      'Click them on either picture before the clock runs out — hints help, wrong clicks cost time.';
-    $('ovBtn').textContent = 'Start hunting';
-    $('overlay').classList.add('show');
-    refresh();
-    return true;
-  }
-  const idx = shot === 'bakery' ? 1 : shot === 'garden' ? 2 : 0;
-  startScene(idx);
-  const pre = scene().diffs.slice(0, 3);
-  for (const d of pre) state.found.add(d.id);
-  state.score = 340; state.misses = 1; state.hints = 2;
-  state.timeLeft = scene().time - 83;
-  state.cross = {side:1, x:scene().diffs[3].x, y:scene().diffs[3].y};
-  say(`Found: ${pre[2].label}. ${remain()} to go.`);
-  clearInterval(timer);           /* freeze the frame for the camera */
-  refresh();
+/* --- boot + screenshot staging (?shot=play|bakery|garden|start) ------ */
+function stageShot(name) {
+  const plan = {
+    play:   { scene: 0, found: [0, 3, 5], time: 134, score: 375, combo: 3, hints: 3 },
+    bakery: { scene: 1, found: [0, 2, 6], time: 118, score: 350, combo: 2, hints: 2 },
+    garden: { scene: 2, found: [1, 4, 7], time: 166, score: 400, combo: 3, hints: 3 },
+    start:  { scene: 0, found: [],       time: 180, score: 0,   combo: 0, hints: 3 },
+  }[name];
+  if (!plan) return false;
+  loadScene(plan.scene);
+  plan.found.forEach(i => state.found.add(i));
+  state.timeLeft = plan.time; state.score = plan.score;
+  state.combo = plan.combo; state.hints = plan.hints;
+  state.cross = { side: "L", x: 320, y: 250 };
+  if (name === "start") { showStart(); }
+  else { state.playing = true; hideOverlay(); }   // staged, clock not started
+  render();
   return true;
 }
-if (!applyShot()) startScene(state.scene);
+if (!stageShot(shot)) { loadScene(0); showStart(); }
 </script>
 </body>
 </html>
