@@ -5,930 +5,735 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Twin Pictures — Spot the Difference</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #17202b; overflow: hidden; }
-  #wrap { position: fixed; inset: 0; display: grid; place-items: center; }
-  canvas { display: block; box-shadow: 0 18px 60px rgba(0,0,0,.55); border-radius: 10px; cursor: crosshair; }
-  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root{
+    --ink:#f4ead8; --dim:#a9b8c6; --panel:#16283c; --panel2:#1d3550;
+    --accent:#ffb84d; --good:#35c759; --bad:#ff6b5e; --card:#fff6e3;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Georgia,'Times New Roman',serif;
+    background:radial-gradient(1200px 700px at 50% -10%,#274b6d 0%,#12263c 55%,#0b1a2c 100%);
+    color:var(--ink); min-height:100vh; padding:14px 22px 18px;
+  }
+  header{display:flex;align-items:flex-end;gap:26px;max-width:1280px;margin:0 auto}
+  h1{font-size:34px;letter-spacing:2px;margin:0;line-height:1}
+  .sub{color:var(--dim);font-size:17px;margin-top:6px}
+  .counter{
+    margin-left:auto;background:var(--card);color:#243447;border-radius:16px;
+    padding:8px 26px 10px;display:flex;align-items:center;gap:16px;
+    box-shadow:0 8px 24px rgba(0,0,0,.35);min-width:340px;
+  }
+  .counter .big{font-size:54px;font-weight:bold;color:#c0392b;line-height:1}
+  .counter .words{font-size:19px;font-weight:bold}
+  .dots{display:flex;gap:7px;margin-top:6px}
+  .dot{width:17px;height:17px;border-radius:50%;background:#d8d2c4;display:grid;place-items:center;
+       font-size:12px;color:#fff;font-family:Arial,sans-serif}
+  .dot.on{background:var(--good)}
+  .stats{display:flex;gap:34px;text-align:left}
+  .stat .lab{color:var(--dim);font-size:15px}
+  .stat .val{font-size:34px;font-weight:bold;line-height:1.05}
+  .stat .val.gold{color:var(--accent)} .stat .val.red{color:var(--bad)}
+  .hintpips{color:#7fd4e8;font-size:18px;letter-spacing:3px}
+  .barwrap{max-width:1280px;margin:12px auto 0;height:13px;background:#0d2036;border-radius:8px;overflow:hidden}
+  #timebar{height:100%;width:100%;background:linear-gradient(90deg,#2fae5f,#7ed957);border-radius:8px;
+           transition:width .25s linear}
+  #timebar.low{background:linear-gradient(90deg,#c0392b,#ff8a5e)}
+  main{max-width:1280px;margin:14px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:18px;position:relative}
+  .frame{background:#f7efdb;border-radius:18px;padding:7px;box-shadow:0 14px 34px rgba(0,0,0,.45);
+         outline:3px solid transparent;outline-offset:2px}
+  .frame.active{outline-color:var(--accent)}
+  .frame svg{display:block;width:100%;height:auto;border-radius:12px;cursor:crosshair}
+  footer{max-width:1280px;margin:14px auto 0;display:flex;align-items:center;gap:18px}
+  #msg{font-size:20px;color:#ffe9b8;min-height:26px}
+  .keys{color:var(--dim);font-size:15px;margin-top:4px}
+  .btns{margin-left:auto;display:flex;gap:12px}
+  button{
+    font-family:inherit;font-size:18px;font-weight:bold;color:var(--ink);
+    background:var(--panel2);border:1px solid #35597e;border-radius:13px;
+    padding:13px 26px;cursor:pointer;white-space:nowrap;
+  }
+  button:hover{background:#274a6e} button:focus-visible{outline:3px solid var(--accent)}
+  button:disabled{opacity:.45;cursor:default}
+  .scenes{display:flex;gap:8px;margin-top:8px}
+  .scenes button{font-size:14px;padding:6px 14px;border-radius:20px}
+  .scenes button.on{background:var(--accent);color:#243447;border-color:var(--accent)}
+  #overlay{
+    position:fixed;inset:0;background:rgba(6,16,29,.78);display:none;
+    place-items:center;z-index:10;
+  }
+  #overlay.show{display:grid}
+  .card{background:var(--card);color:#243447;border-radius:22px;padding:38px 52px;text-align:center;
+        max-width:620px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .card h2{font-size:42px;margin:0 0 10px;letter-spacing:1px}
+  .card p{font-size:19px;line-height:1.5;margin:8px 0}
+  .card button{background:#c0392b;border-color:#c0392b;color:#fff;font-size:22px;padding:14px 42px;margin-top:16px}
+  .card button:hover{background:#a93226}
+  .marker-ring{fill:none;stroke:var(--good);stroke-width:6}
+  .marker-badge{fill:var(--good);stroke:#fff;stroke-width:3}
+  .marker-check{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+  .hint-ring{fill:none;stroke:#ff9f1a;stroke-width:6;stroke-dasharray:14 10;
+             animation:pulse 1s ease-in-out infinite alternate}
+  @keyframes pulse{from{opacity:.45}to{opacity:1}}
+  .wrong-x{stroke:var(--bad);stroke-width:7;stroke-linecap:round}
+  .cross{stroke:#243447;stroke-width:3;fill:none;opacity:.85}
+  .shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr}
+    header{flex-wrap:wrap} .counter{margin-left:0;min-width:0}
+    footer{flex-wrap:wrap} .btns{margin-left:0}
+  }
 </style>
 </head>
 <body>
-<div id="wrap">
-  <canvas id="game" width="1280" height="800" aria-label="Twin Pictures, a spot the difference game. Click a difference in either picture, or move the crosshair with arrow keys and press Enter."></canvas>
-</div>
-<p id="status" role="status" aria-live="polite"></p>
+<header>
+  <div>
+    <h1>TWIN PICTURES</h1>
+    <div class="sub" id="sceneLabel">Level 1 of 3 · Harbor Morning</div>
+    <div class="scenes" id="sceneBtns"></div>
+  </div>
+  <div class="counter" aria-live="polite">
+    <div class="big" id="remainBig">8</div>
+    <div>
+      <div class="words" id="remainWords">differences still hiding</div>
+      <div class="dots" id="dots"></div>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="lab">Score</div><div class="val gold" id="score">0</div></div>
+    <div class="stat"><div class="lab">Hints</div><div class="hintpips" id="hintPips">●●●</div></div>
+    <div class="stat"><div class="lab">Misses</div><div class="val red" id="misses">0</div></div>
+    <div class="stat"><div class="lab">&nbsp;</div><div class="val" id="clock">3:00</div></div>
+  </div>
+</header>
+<div class="barwrap"><div id="timebar"></div></div>
+
+<main id="board">
+  <div class="frame" id="frameL"><svg id="svgL" viewBox="0 0 600 520" role="img" aria-label="Left picture"></svg></div>
+  <div class="frame" id="frameR"><svg id="svgR" viewBox="0 0 600 520" role="img" aria-label="Right picture"></svg></div>
+</main>
+
+<footer>
+  <div>
+    <div id="msg">Two pictures, almost twins. Click every spot where they disagree.</div>
+    <div class="keys">Arrows / WASD move the crosshair · Enter guesses · Tab switches picture ·
+      H hint · P pause · R restart · M mute · a wrong click costs 5 seconds</div>
+  </div>
+  <div class="btns">
+    <button id="hintBtn" type="button">Hint (H)</button>
+    <button id="pauseBtn" type="button">Pause (P)</button>
+    <button id="restartBtn" type="button">Restart (R)</button>
+  </div>
+</footer>
+
+<div id="overlay"><div class="card">
+  <h2 id="ovTitle">Twin Pictures</h2>
+  <p id="ovText"></p>
+  <button id="ovBtn" type="button">Start</button>
+</div></div>
+
 <script>
-"use strict";
-// Twin Pictures — an original spot-the-difference game.
-// Two near-identical hand-drawn scenes sit side by side; find every
-// difference before the clock runs out. Three levels, mouse + keyboard,
-// generated sound, no network, no external assets: every picture is
-// painted by the code below, twice, with a handful of deliberate changes.
+'use strict';
+/* Twin Pictures: three hand-drawn SVG scenes, each rendered twice from one
+   element list. The right copy applies each element's `alt` override, so the
+   two pictures are identical except exactly where a difference is declared.
+   No network, no assets: everything below is generated in the browser. */
 
-const cv = document.getElementById("game");
-const ctx = cv.getContext("2d");
-const statusEl = document.getElementById("status");
-const W = 1280, H = 800;
-const PANEL = { y: 118, w: 590, h: 560, lx: 28, rx: 662 };
-const params = new URLSearchParams(location.search);
-const SHOT = params.get("shot");
+const SVGNS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
 
-function fit() {
-  const s = Math.min(innerWidth / W, innerHeight / H);
-  cv.style.width = Math.floor(W * s) + "px";
-  cv.style.height = Math.floor(H * s) + "px";
-}
-addEventListener("resize", fit); fit();
-
-// ---------- tiny drawing helpers ----------
-function rr(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-function fill(x, y, w, h, r, c) { rr(x, y, w, h, r); ctx.fillStyle = c; ctx.fill(); }
-function circ(x, y, r, c) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = c; ctx.fill(); }
-function ell(x, y, rx, ry, c, rot) {
-  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, 7); ctx.fillStyle = c; ctx.fill();
-}
-function tri(x1, y1, x2, y2, x3, y3, c) {
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3);
-  ctx.closePath(); ctx.fillStyle = c; ctx.fill();
-}
-function poly(pts, c) {
-  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-  ctx.closePath(); ctx.fillStyle = c; ctx.fill();
-}
-function line(x1, y1, x2, y2, c, w) {
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
-  ctx.strokeStyle = c; ctx.lineWidth = w || 3; ctx.lineCap = "round"; ctx.stroke();
-}
-function ring(x, y, r, c, w) {
-  ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
-  ctx.strokeStyle = c; ctx.lineWidth = w || 4; ctx.stroke();
-}
-function text(s, x, y, size, c, align, weight) {
-  ctx.fillStyle = c;
-  ctx.font = (weight || 700) + " " + size + "px Georgia, 'Times New Roman', serif";
-  ctx.textAlign = align || "left"; ctx.textBaseline = "middle";
-  ctx.fillText(s, x, y);
-}
-function grad(x, y, w, h, stops) {
-  const g = ctx.createLinearGradient(x, y, x, y + h);
-  for (const [t, c] of stops) g.addColorStop(t, c);
-  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-}
-// Deterministic scatter so both panels match pixel for pixel.
-function rng(seed) {
-  let s = seed >>> 0;
-  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-}
-function cloud(x, y, s, c) {
-  ell(x, y, 34 * s, 17 * s, c); ell(x - 26 * s, y + 5 * s, 24 * s, 13 * s, c);
-  ell(x + 28 * s, y + 5 * s, 26 * s, 14 * s, c); ell(x + 2 * s, y - 11 * s, 24 * s, 15 * s, c);
-}
-function bird(x, y, s, c) {
-  ctx.beginPath(); ctx.arc(x - 9 * s, y, 9 * s, Math.PI * 1.15, Math.PI * 1.95);
-  ctx.strokeStyle = c; ctx.lineWidth = 3 * s; ctx.lineCap = "round"; ctx.stroke();
-  ctx.beginPath(); ctx.arc(x + 9 * s, y, 9 * s, Math.PI * 1.05, Math.PI * 1.85); ctx.stroke();
-}
-
-// ---------- level definitions ----------
-// alt = the right-hand picture. Each diff names the one detail that changes.
-const LEVELS = [
-  {
-    name: "Harbor Morning", time: 150, scene: drawHarbor,
-    diffs: [
-      { id: "sun", x: 88, y: 84, r: 48, label: "the sun lost its rays" },
-      { id: "cloud", x: 302, y: 68, r: 44, label: "a small cloud drifted off" },
-      { id: "birds", x: 466, y: 104, r: 40, label: "one gull flew away" },
-      { id: "flag", x: 148, y: 220, r: 36, label: "the harbour flag changed colour" },
-      { id: "window", x: 172, y: 304, r: 34, label: "a cottage window went dark" },
-      { id: "sail", x: 296, y: 366, r: 44, label: "the sail stripe changed colour" },
-      { id: "lighthouse", x: 513, y: 390, r: 42, label: "the lighthouse band changed colour" },
-      { id: "buoy", x: 458, y: 474, r: 40, label: "the buoy was repainted" },
-    ],
-  },
-  {
-    name: "The Corner Bakery", time: 170, scene: drawBakery,
-    diffs: [
-      { id: "lamp", x: 295, y: 84, r: 40, label: "the middle lamp shade changed colour" },
-      { id: "clock", x: 478, y: 108, r: 40, label: "the clock tells a different time" },
-      { id: "bunting", x: 193, y: 174, r: 36, label: "one bunting flag changed colour" },
-      { id: "menu", x: 306, y: 224, r: 40, label: "a star appeared on the menu" },
-      { id: "jar", x: 448, y: 240, r: 38, label: "the jam jar changed flavour" },
-      { id: "loaf", x: 524, y: 312, r: 40, label: "a loaf is missing from the shelf" },
-      { id: "flower", x: 110, y: 388, r: 38, label: "the window flowers changed colour" },
-      { id: "cake", x: 226, y: 384, r: 42, label: "a cherry vanished from the cake" },
-      { id: "cat", x: 438, y: 436, r: 44, label: "the cat opened one eye" },
-    ],
-  },
-  {
-    name: "Garden Party", time: 190, scene: drawGarden,
-    diffs: [
-      { id: "kite", x: 452, y: 84, r: 44, label: "the kite changed colour" },
-      { id: "balloon", x: 548, y: 168, r: 40, label: "a balloon popped" },
-      { id: "treebird", x: 128, y: 168, r: 38, label: "a bird left the apple tree" },
-      { id: "butterfly", x: 330, y: 238, r: 38, label: "the butterfly changed its wings" },
-      { id: "sunflower", x: 74, y: 352, r: 40, label: "a sunflower lost its seeds" },
-      { id: "can", x: 548, y: 446, r: 40, label: "the watering can changed colour" },
-      { id: "dogspot", x: 448, y: 478, r: 42, label: "the dog lost a spot" },
-      { id: "cup", x: 238, y: 492, r: 36, label: "a teacup changed colour" },
-      { id: "slice", x: 351, y: 492, r: 40, label: "a cake slice was eaten" },
-      { id: "tulips", x: 128, y: 492, r: 42, label: "the tulips changed colour" },
-    ],
-  },
+/* ---------- element shorthand builders (data, not drawing code) ---------- */
+const R  = (x,y,w,h,f,rx=0,o={}) =>
+  typeof rx === 'object' ? {k:'rect',x,y,w,h,f,rx:rx.rx||0,...rx}
+                         : {k:'rect',x,y,w,h,f,rx,...o};
+const C  = (x,y,r,f,o={})         => ({k:'circle',x,y,r,f,...o});
+const E  = (x,y,rx,ry,f,o={})     => ({k:'ellipse',x,y,rx,ry,f,...o});
+const P  = (pts,f,o={})           => ({k:'poly',pts,f,...o});
+const L  = (x1,y1,x2,y2,s,w=4,o={}) => ({k:'line',x1,y1,x2,y2,s,w,...o});
+const T  = (x,y,str,size,f,o={})  => ({k:'text',x,y,str,size,f,...o});
+const D  = (d,f,o={})             => ({k:'path',d,f,...o});
+const cloud = (x,y,s,f,o={}) => [
+  E(x,y,52*s,24*s,f,o), E(x-38*s,y+8*s,36*s,18*s,f,o), E(x+40*s,y+8*s,38*s,19*s,f,o),
+];
+const bird = (x,y,s=1,o={}) => [
+  D(`M ${x-16*s} ${y} Q ${x-6*s} ${y-11*s} ${x} ${y} Q ${x+6*s} ${y-11*s} ${x+16*s} ${y}`,
+    'none',{s:'#33506e',w:3.5,...o}),
+];
+const waves = (rows,f) => rows.flatMap(([y,xs]) =>
+  xs.map(x => L(x,y,x+34,y,f,4,{op:.55,round:true})));
+const flower = (x,y,petal,core='#ffd94d',o={}) => [
+  L(x,y+16,x,y+34,'#3e8e4f',4),
+  C(x-9,y,8,petal,o), C(x+9,y,8,petal,o), C(x,y-9,8,petal,o), C(x,y+9,8,petal,o),
+  C(x,y,6,core,o),
 ];
 
-// ---------- scene 1: harbour ----------
-function drawHarbor(alt, t) {
-  const R = rng(7101);
-  grad(0, 0, 590, 560, [[0, "#a8dcf2"], [0.55, "#d8f0e8"], [1, "#fdf3d8"]]);
-  // sun (diff: rays + colour)
-  if (!alt) {
-    ctx.strokeStyle = "#f5b93f"; ctx.lineWidth = 6; ctx.lineCap = "round";
-    for (let i = 0; i < 8; i++) {
-      const a = i / 8 * Math.PI * 2 + 0.4;
-      ctx.beginPath();
-      ctx.moveTo(88 + Math.cos(a) * 44, 84 + Math.sin(a) * 44);
-      ctx.lineTo(88 + Math.cos(a) * 60, 84 + Math.sin(a) * 60); ctx.stroke();
-    }
-    circ(88, 84, 36, "#ffd95e"); circ(88, 84, 29, "#ffe89a");
-  } else {
-    circ(88, 84, 36, "#ffb3a0"); circ(88, 84, 29, "#ffc9b8");
+/* ============================ SCENE 1: HARBOR ============================ */
+const harbor = {
+  name:'Harbor Morning', time:180,
+  sky:['#bfe6f2','#e8f7ee'],
+  diffs:[
+    {id:'sun',    x:92,  y:86,  r:52, label:'the sun lost its rays and blushed'},
+    {id:'cloud',  x:318, y:92,  r:48, label:'a whole cloud drifted away'},
+    {id:'bird',   x:470, y:128, r:34, label:'one gull left the flock'},
+    {id:'flag',   x:168, y:238, r:40, label:'the harbour flag changed colour'},
+    {id:'window', x:196, y:322, r:36, label:'the cottage window went dark'},
+    {id:'sail',   x:318, y:368, r:52, label:'the sail stripe changed colour'},
+    {id:'light',  x:508, y:352, r:56, label:'the lighthouse was repainted green'},
+    {id:'buoy',   x:452, y:452, r:44, label:'the buoy was repainted'},
+  ],
+  els:[
+    R(0,0,600,520,'url(#sky)'),
+    ...[0,45,90,135,180,225,270,315].map(a=>{
+      const rad=a*Math.PI/180;
+      return L(92+Math.cos(rad)*46,86+Math.sin(rad)*46,
+               92+Math.cos(rad)*62,86+Math.sin(rad)*62,
+               '#ffb84d',7,{round:true,alt:{hide:true}});
+    }),
+    C(92,86,38,'#ffd94d',{alt:{f:'#ffb3a0'}}),
+    C(92,86,38,'none',{s:'#f0a832',w:4}),
+    ...cloud(215,84,1,'#ffffff'),
+    ...cloud(318,92,.78,'#ffffff',{alt:{hide:true}}),
+    ...cloud(478,72,.92,'#ffffff'),
+    ...bird(428,132), ...bird(470,112,.85),
+    ...bird(470,146,.8,{alt:{hide:true}}),
+    ...bird(522,140,.9),
+    P('0,300 130,222 268,300','#8fc7a8'),
+    P('210,300 380,208 560,300','#74b894'),
+    R(0,296,600,224,'#2e86ab'),
+    R(0,296,600,10,'#57a8c9'),
+    ...waves([[330,[330,420,520]],[366,[356,470]],[402,[322,540]],
+              [442,[300,392]],[478,[350,500]]],'#bfe6f2'),
+    P('0,330 210,330 268,520 0,520','#f2ddae'),
+    P('430,520 600,520 600,428 492,428','#8d99a6'),
+    P('430,520 492,428 520,428 470,520','#7c8896'),
+    R(38,282,96,86,'#fdf3e0'), P('26,284 86,232 146,284','#c8553d'),
+    R(58,310,34,40,'#bfe6f2'),
+    R(58,310,34,40,'none',{s:'#7a4a2b',w:5}),
+    R(102,322,24,46,'#7a4a2b'), C(121,346,3,'#ffd94d'),
+    R(150,296,92,76,'#f6e3ee'), P('140,298 196,250 252,298','#7d5ba6'),
+    R(176,312,38,34,'#ffe08a',{alt:{f:'#4a3b5c'}}),
+    L(195,312,195,346,'#7a4a2b',4), R(176,312,38,34,'none',{s:'#7a4a2b',w:5}),
+    R(184,352,24,20,'#7a4a2b'),
+    L(168,196,168,268,'#6b4a2f',6),
+    P('168,198 216,212 168,228','#e4572e',{alt:{f:'#2fae5f'}}),
+    R(14,470,196,14,'#a9744f'),
+    ...[26,66,106,146,186].map(x=>R(x,484,10,22,'#8a5a3a')),
+    R(40,420,52,50,'#c98d54'), L(40,420,92,470,'#a9744f',5), L(92,420,40,470,'#a9744f',5),
+    R(102,438,42,32,'#d9a566'), L(102,454,144,454,'#a9744f',4),
+    E(182,452,30,20,'#3c4450'), C(196,428,17,'#3c4450'),
+    P('184,416 188,400 196,414','#3c4450'), P('200,414 208,400 210,417','#3c4450'),
+    C(190,427,3,'#ffd94d'), C(202,427,3,'#ffd94d'),
+    D('M 154 458 Q 132 440 142 420','none',{s:'#3c4450',w:8,round:true}),
+    L(318,300,318,446,'#6b4a2f',6),
+    P('326,308 326,438 398,438','#fff6e3'),
+    P('326,360 326,438 398,438','#f08c2e',{alt:{f:'#7d5ba6'}}),
+    P('310,322 310,438 248,438','#fdf3e0'),
+    D('M 232 446 L 404 446 L 378 488 L 262 488 Z','#b23a2e'),
+    C(292,466,9,'#fdf3e0'), C(326,466,9,'#fdf3e0'), C(360,466,9,'#fdf3e0'),
+    P('478,428 486,300 530,300 538,428','#fdf3e0'),
+    P('484,344 532,344 534,374 482,374','#d64541',{alt:{f:'#2e8b6e'}}),
+    P('480,398 536,398 538,428 478,428','#d64541',{alt:{f:'#2e8b6e'}}),
+    R(488,262,40,40,'#33475e'), R(497,272,22,20,'#ffe08a'),
+    P('480,264 508,232 536,264','#33475e'),
+    R(498,384,20,32,'#33475e',{rx:9}),
+    D('M 404 478 L 500 478 L 478 504 L 426 504 Z','#46617e'),
+    P('452,414 476,462 428,462','#e4572e',{alt:{f:'#f2c230'}}),
+    P('441,438 463,438 470,452 434,452','#fdf3e0',{alt:{f:'#33475e'}}),
+    C(452,410,8,'#33475e'),
+  ],
+};
+
+/* ============================ SCENE 2: BAKERY ============================ */
+const bakery = {
+  name:'The Corner Bakery', time:180,
+  sky:['#f7e3c3','#f7e3c3'],
+  diffs:[
+    {id:'awning', x:300, y:96,  r:58, label:'an awning stripe changed colour'},
+    {id:'sign',   x:300, y:168, r:52, label:'the shop sign lost a letter'},
+    {id:'clock',  x:104, y:190, r:42, label:'the clock jumped an hour'},
+    {id:'loaf',   x:196, y:300, r:44, label:'a loaf vanished from the shelf'},
+    {id:'cake',   x:420, y:330, r:46, label:'the tall cake lost its cherry'},
+    {id:'lamp',   x:420, y:196, r:44, label:'the lamp went out'},
+    {id:'jar',    x:526, y:322, r:40, label:'the sweet jar changed flavour'},
+    {id:'cat',    x:128, y:412, r:46, label:'the window cat opened its eyes'},
+  ],
+  els:[
+    R(0,0,600,520,'#f3dfc0'),
+    R(0,430,600,90,'#c98d54'),
+    ...[0,1,2,3,4,5].map(i=>L(i*120,430,i*120+60,520,'#b57a44',4,{op:.6})),
+    R(0,424,600,10,'#a9744f'),
+    ...[0,1,2,3,4,5,6,7].map(i=>{
+      const stripe = i%2 ? '#fdf3e0' : '#c8553d';
+      const o = i===3 ? {alt:{f:'#2e8b6e'}} : {};
+      return P(`${40+i*65},60 ${105+i*65},60 ${96+i*65},128 ${49+i*65},128`,stripe,o);
+    }),
+    R(34,50,532,16,'#8a4a32',{rx:6}),
+    D('M 40 140 Q 300 196 560 140','none',{s:'#8a5a3a',w:3}),
+    ...[0,1,2,3,4,5,6].map(i=>{
+      const x=92+i*70, y=158+Math.sin(i/6*Math.PI)*22;
+      return P(`${x-16},${y} ${x+16},${y} ${x},${y+30}`,
+               ['#e4572e','#f2c230','#2e8b6e','#7d5ba6'][i%4]);
+    }),
+    R(196,140,208,56,'#5b3a24',{rx:12}),
+    T(300,179,'BAKERY',38,'#ffe9b8',{anchor:'middle',bold:true,alt:{str:'BAKRY'}}),
+    C(104,190,40,'#fdf3e0'), C(104,190,40,'none',{s:'#5b3a24',w:7}),
+    L(104,190,104,162,'#33475e',6,{round:true}),
+    L(104,190,124,200,'#33475e',6,{round:true,alt:{x2:88,y2:172}}),
+    C(104,190,5,'#c8553d'),
+    R(452,150,104,120,'#33475e',{rx:8}),
+    T(504,180,'TODAY',19,'#ffe9b8',{anchor:'middle',bold:true}),
+    T(504,208,'sourdough',16,'#fdf3e0',{anchor:'middle'}),
+    T(504,232,'rye · brioche',16,'#fdf3e0',{anchor:'middle'}),
+    T(504,256,'fig tart',16,'#fdf3e0',{anchor:'middle'}),
+    L(420,128,420,160,'#33475e',5),
+    P('394,196 446,196 432,160 408,160','#2e8b6e'),
+    C(420,204,13,'#ffe08a',{alt:{f:'#8d99a6'}}),
+    R(52,326,300,12,'#8a5a3a'), R(52,398,300,12,'#8a5a3a'),
+    E(104,306,38,20,'#e0a458'), L(84,296,96,312,'#b57a44',5,{round:true}),
+    L(108,292,120,308,'#b57a44',5,{round:true}),
+    E(196,306,38,20,'#d98e3e',{alt:{hide:true}}),
+    L(176,296,188,312,'#a96a2e',5,{round:true,alt:{hide:true}}),
+    E(288,306,38,20,'#e8b06a'), L(268,296,280,312,'#b57a44',5,{round:true}),
+    D('M 196 396 Q 200 356 226 356 Q 252 356 256 396 Q 226 380 196 396 Z','#e8a94e'),
+    D('M 262 396 Q 266 356 292 356 Q 318 356 322 396 Q 292 380 262 396 Z','#d98e3e'),
+    L(214,364,218,386,'#b57a44',5,{round:true}),
+    L(236,364,232,386,'#b57a44',5,{round:true}),
+    L(280,364,284,386,'#a96a2e',5,{round:true}),
+    L(302,364,298,386,'#a96a2e',5,{round:true}),
+    R(380,386,190,66,'#7a4a2b'), R(372,376,206,16,'#a9744f',{rx:5}),
+    R(392,338,64,40,'#f6c6d8',{rx:6}), R(392,338,64,14,'#fdf3e0',{rx:6}),
+    C(424,326,11,'#d64541',{alt:{hide:true}}),
+    L(424,316,430,304,'#3e8e4f',4,{round:true,alt:{hide:true}}),
+    R(470,352,56,26,'#8a5a3a',{rx:5}), R(470,352,56,10,'#5b3a24',{rx:5}),
+    R(478,300,34,48,'#dfeef5',{rx:8,op:.9}), C(495,330,12,'#e4572e'),
+    R(522,292,34,56,'#dfeef5',{rx:8,op:.9}), C(539,326,13,'#7d5ba6',{alt:{f:'#2fae5f'}}),
+    R(522,284,34,12,'#c8553d',{rx:4}),
+    R(66,428,124,14,'#8a5a3a'),
+    E(128,412,42,24,'#e8913a'), C(162,390,20,'#e8913a'),
+    P('148,376 152,358 162,372','#e8913a'), P('168,372 178,358 180,378','#e8913a'),
+    L(152,392,160,392,'#5b3a24',4,{round:true,alt:{hide:true}}),
+    L(168,392,176,392,'#5b3a24',4,{round:true,alt:{hide:true}}),
+    C(156,391,3.5,'#33475e',{onlyR:true}), C(172,391,3.5,'#33475e',{onlyR:true}),
+    D('M 90 420 Q 62 404 74 382','none',{s:'#e8913a',w:10,round:true}),
+    P('540,452 576,452 568,492 548,492','#c8553d'),
+    ...[0,1,2,3,4].map(i=>{
+      const a=(-70+i*35)*Math.PI/180;
+      return E(558+Math.cos(a)*26,428+Math.sin(a)*20,9,20,'#3e8e4f',
+               {rot:`${-70+i*35+90} ${558+Math.cos(a)*26} ${428+Math.sin(a)*20}`});
+    }),
+  ],
+};
+
+/* ============================ SCENE 3: GARDEN ============================ */
+const garden = {
+  name:'Grandma\u2019s Garden', time:210,
+  sky:['#cdeffd','#eefbe8'],
+  diffs:[
+    {id:'kite',   x:478, y:96,  r:46, label:'the kite changed its colours'},
+    {id:'apple',  x:150, y:196, r:44, label:'an apple fell from the tree'},
+    {id:'house',  x:330, y:210, r:44, label:'the birdhouse roof was repainted'},
+    {id:'fence',  x:452, y:330, r:42, label:'one fence picket is painted blue'},
+    {id:'butter', x:238, y:322, r:40, label:'the butterfly changed its wings'},
+    {id:'duck',   x:470, y:448, r:46, label:'the duck lost its duckling'},
+    {id:'flower', x:104, y:446, r:42, label:'a sunflower turned pink'},
+    {id:'can',    x:300, y:452, r:44, label:'the watering can sprang a flower'},
+  ],
+  els:[
+    R(0,0,600,520,'url(#sky)'),
+    C(84,78,34,'#ffd94d'), C(84,78,34,'none',{s:'#f0a832',w:4}),
+    ...cloud(232,72,.9,'#ffffff'), ...cloud(392,58,.7,'#ffffff'),
+    P('478,44 516,96 478,148 440,96','#e4572e',{alt:{f:'#7d5ba6'}}),
+    P('478,44 516,96 478,96','#f2c230',{alt:{f:'#2ec4b6'}}),
+    L(440,96,516,96,'#8a5a3a',3), L(478,44,478,148,'#8a5a3a',3),
+    D('M 478 148 Q 452 196 486 232 Q 512 262 488 300','none',{s:'#8a5a3a',w:3}),
+    P('470,196 488,206 470,216','#e4572e'), P('492,252 510,262 492,272','#2e8b6e'),
+    R(0,300,600,220,'#79c25f'), R(0,300,600,12,'#93d178'),
+    P('262,520 338,520 316,372 284,372','#e8d9b0'),
+    E(300,492,30,12,'#d9c48f'), E(300,448,24,10,'#d9c48f'), E(300,410,18,8,'#d9c48f'),
+    P('138,372 150,258 166,258 176,372','#8a5a3a'),
+    C(104,214,56,'#3e8e4f'), C(196,206,58,'#47a05a'), C(150,158,62,'#55b368'),
+    C(112,196,11,'#d64541'), C(150,150,11,'#d64541'),
+    C(196,196,11,'#d64541',{alt:{hide:true}}),
+    C(150,224,11,'#e4572e'), C(96,238,10,'#d64541'), C(210,240,10,'#d64541'),
+    L(330,372,330,262,'#8a5a3a',10),
+    R(296,196,68,72,'#f2c230'), P('288,198 330,158 372,198','#c8553d',{alt:{f:'#2e86ab'}}),
+    C(330,224,15,'#5b3a24'), L(316,252,344,252,'#8a5a3a',6,{round:true}),
+    C(330,224,7,'#7fd4e8'),
+    ...[0,1,2,3,4,5].map(i=>{
+      const x=398+i*36;
+      const o = i===2 ? {alt:{f:'#3a86c8'}} : {};
+      return P(`${x},330 ${x+13},312 ${x+26},330 ${x+26},396 ${x},396`,'#fdf3e0',o);
+    }),
+    R(392,342,196,10,'#e8dcc0'), R(392,372,196,10,'#e8dcc0'),
+    E(70,368,58,34,'#47a05a'), E(540,404,64,36,'#47a05a'), E(238,388,44,26,'#55b368'),
+    ...flower(56,440,'#e4572e'),
+    ...flower(104,446,'#f2c230','#8a5a3a',{alt:{f:'#f28bb4'}}),
+    ...flower(152,440,'#7d5ba6'), ...flower(200,452,'#fdf3e0'),
+    ...flower(392,452,'#e4572e'), ...flower(540,470,'#7d5ba6'),
+    E(222,312,20,13,'#f28bb4',{rot:'-30 222 312',alt:{f:'#3a86c8'}}),
+    E(254,312,20,13,'#f28bb4',{rot:'30 254 312',alt:{f:'#3a86c8'}}),
+    E(224,334,15,10,'#e56ba0',{rot:'24 224 334',alt:{f:'#7fd4e8'}}),
+    E(252,334,15,10,'#e56ba0',{rot:'-24 252 334',alt:{f:'#7fd4e8'}}),
+    E(238,322,6,17,'#33475e'),
+    L(238,306,226,292,'#33475e',3,{round:true}), L(238,306,250,292,'#33475e',3,{round:true}),
+    R(272,438,58,44,'#2e8b6e',{rx:8}),
+    P('272,452 238,428 248,416 276,436','#2e8b6e'),
+    D('M 330 446 Q 360 452 352 476','none',{s:'#2e8b6e',w:9,round:true}),
+    ...flower(240,398,'#e4572e','#ffd94d',{onlyR:true}),
+    E(478,466,104,42,'#57a8c9'), E(478,460,92,34,'#7fc4de'),
+    E(462,452,34,20,'#fdf3e0'), C(492,434,15,'#fdf3e0'),
+    P('504,434 524,440 504,446','#f08c2e'), C(496,430,3.5,'#33475e'),
+    E(414,466,20,12,'#ffe08a',{alt:{hide:true}}),
+    C(432,454,10,'#ffe08a',{alt:{hide:true}}),
+    P('440,454 452,458 440,462','#f08c2e',{alt:{hide:true}}),
+    E(96,498,26,12,'#b8a6d9'), C(66,484,17,'#e4572e'),
+    D('M 58 484 a 8 8 0 1 1 16 0 a 5 5 0 1 0 -10 0','none',{s:'#fdf3e0',w:3.5}),
+    P('520,372 552,372 536,344','#d64541'), R(528,372,16,22,'#fdf3e0'),
+    C(530,360,4,'#fdf3e0'), C(544,366,3,'#fdf3e0'),
+  ],
+};
+
+const SCENES = [harbor, bakery, garden];
+
+/* ============================ RENDERING ============================ */
+function el(tag, attrs){
+  const n = document.createElementNS(SVGNS, tag);
+  for (const [k,v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+}
+function drawElement(svg, e, side){
+  if (e.onlyR && side === 0) return;
+  let p = e;
+  if (side === 1 && e.alt){
+    if (e.alt.hide) return;
+    p = {...e, ...e.alt};
   }
-  cloud(196, 62, 0.9, "rgba(255,255,255,.95)");
-  if (!alt) cloud(302, 68, 0.75, "rgba(255,255,255,.95)"); // diff: cloud
-  cloud(478, 52, 0.8, "rgba(255,255,255,.9)");
-  bird(404, 108, 1, "#3d5a6b"); bird(436, 84, 0.85, "#3d5a6b");
-  if (!alt) bird(466, 104, 0.95, "#3d5a6b"); // diff: third gull
-  // distant headland
-  poly([[0, 300], [120, 238], [250, 282], [360, 300], [0, 300]], "#8fc3a8");
-  poly([[360, 300], [470, 252], [590, 292], [590, 300]], "#7ab294");
-  // sea
-  grad(0, 300, 590, 260, [[0, "#3d9db8"], [1, "#1f6f96"]]);
-  ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 3; ctx.lineCap = "round";
-  for (let i = 0; i < 46; i++) {
-    const x = R() * 560 + 8, y = 318 + R() * 220, w = 14 + R() * 26;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.stroke();
+  const common = {};
+  if (p.op !== undefined) common.opacity = p.op;
+  if (p.rot) common.transform = `rotate(${p.rot})`;
+  if (p.s) { common.stroke = p.s; common['stroke-width'] = p.w || 3; }
+  if (p.round) common['stroke-linecap'] = 'round';
+  let n = null;
+  if (p.k === 'rect')
+    n = el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,fill:p.f,rx:p.rx||0,...common});
+  else if (p.k === 'circle')
+    n = el('circle',{cx:p.x,cy:p.y,r:p.r,fill:p.f,...common});
+  else if (p.k === 'ellipse')
+    n = el('ellipse',{cx:p.x,cy:p.y,rx:p.rx,ry:p.ry,fill:p.f,...common});
+  else if (p.k === 'poly')
+    n = el('polygon',{points:p.pts,fill:p.f,...common});
+  else if (p.k === 'line')
+    n = el('line',{x1:p.x1,y1:p.y1,x2:p.x2,y2:p.y2,stroke:p.s,
+                   'stroke-width':p.w||4,...common});
+  else if (p.k === 'path')
+    n = el('path',{d:p.d,fill:p.f,...common});
+  else if (p.k === 'text'){
+    n = el('text',{x:p.x,y:p.y,fill:p.f,'font-size':p.size,
+                   'text-anchor':p.anchor||'start',
+                   'font-family':'Georgia,serif',
+                   'font-weight':p.bold?'bold':'normal',...common});
+    n.textContent = p.str;
   }
-  // shore + cottages (left)
-  poly([[0, 560], [0, 330], [210, 330], [250, 560]], "#e8d9ae");
-  const cottage = (x, y, wall, roof) => {
-    fill(x, y, 86, 66, 4, wall);
-    tri(x - 8, y + 2, x + 43, y - 38, x + 94, y + 2, roof);
-    fill(x + 32, y + 26, 22, 40, 3, "#7a4a2e");
-  };
-  cottage(26, 268, "#fff4e0", "#c65b4a");
-  cottage(128, 288, "#ffe9ec", "#8a5aa8");
-  // harbour flag on a pole (diff: colour)
-  line(134, 268, 134, 206, "#6b4a30", 5);
-  tri(134, 208, 172, 220, 134, 234, alt ? "#3f9e63" : "#d64545");
-  // cottage window (diff: lit / dark)
-  fill(158, 288, 28, 32, 3, "#5a4632");
-  fill(162, 292, 20, 24, 2, alt ? "#33424e" : "#ffd95e");
-  line(172, 292, 172, 316, "#5a4632", 3);
-  fill(44, 288, 26, 30, 3, "#5a4632"); fill(48, 292, 18, 22, 2, "#bfe6f2");
-  // lighthouse on rocks (right)
-  poly([[452, 560], [478, 420], [548, 420], [584, 560]], "#7d8a94");
-  poly([[478, 420], [548, 420], [560, 470], [466, 470]], "#93a3ad");
-  poly([[486, 420], [492, 300], [534, 300], [540, 420]], "#fdfbf4");
-  poly([[489, 368], [537, 368], [540, 420], [486, 420]], alt ? "#2e8f86" : "#d64545"); // diff band
-  poly([[491, 318], [535, 318], [533, 344], [493, 344]], alt ? "#2e8f86" : "#d64545");
-  fill(484, 276, 58, 28, 5, "#37424c");
-  fill(498, 280, 30, 20, 3, "#ffe89a");
-  tri(478, 278, 513, 246, 548, 278, "#37424c");
-  fill(503, 384, 20, 36, 8, "#37424c");
-  // fishing boat (centre)
-  const bob = Math.sin(t * 1.6) * 3;
-  ctx.save(); ctx.translate(0, bob);
-  line(272, 300, 272, 448, "#6b4a30", 6);
-  poly([[278, 306], [278, 430], [352, 430]], "#fffdf4");           // main sail
-  poly([[278, 344], [278, 388], [326, 388]], alt ? "#8a5aa8" : "#f08a3c"); // diff stripe
-  poly([[266, 316], [266, 430], [206, 430]], "#ffe9c9");           // jib
-  tri(272, 300, 306, 308, 272, 318, "#3d9db8");
-  poly([[196, 448], [360, 448], [332, 492], [224, 492]], "#b84a3c");
-  fill(196, 440, 164, 14, 5, "#8a3a30");
-  circ(248, 468, 9, "#ffe9c9"); circ(282, 468, 9, "#ffe9c9"); circ(316, 468, 9, "#ffe9c9");
-  ctx.restore();
-  ell(278, 502, 96, 10, "rgba(255,255,255,.35)");
-  // small rowing boat (right of centre)
-  poly([[392, 512], [486, 512], [466, 540], [412, 540]], "#3f7f9e");
-  fill(392, 504, 94, 12, 5, "#2e637c");
-  line(440, 504, 486, 470, "#8a6238", 6);
-  // buoy (diff: repaint)
-  const by = 474 + Math.sin(t * 2 + 2) * 3;
-  tri(458, by - 34, 480, by + 16, 436, by + 16, alt ? "#f5c93f" : "#d64545");
-  fill(442, by - 2, 32, 12, 3, alt ? "#37424c" : "#fdfbf4");
-  circ(458, by - 38, 8, alt ? "#37424c" : "#d64545");
-  ell(458, by + 24, 34, 7, "rgba(255,255,255,.4)");
-  // dock + crates (bottom left)
-  fill(0, 508, 210, 18, 3, "#9a6b42");
-  for (let x = 12; x < 210; x += 34) line(x, 508, x, 526, "#7a5230", 4);
-  fill(24, 462, 46, 46, 4, "#c98d54"); line(24, 462, 70, 508, "#a06c3a", 5); line(70, 462, 24, 508, "#a06c3a", 5);
-  fill(76, 476, 38, 32, 4, "#b87f4a"); line(76, 492, 114, 492, "#96653a", 4);
-  // cat sitting on the dock
-  ell(162, 492, 20, 16, "#4a4a55"); circ(162, 470, 14, "#4a4a55");
-  tri(150, 462, 152, 448, 160, 458, "#4a4a55"); tri(174, 462, 172, 448, 164, 458, "#4a4a55");
-  ctx.beginPath(); ctx.arc(184, 498, 16, Math.PI * 1.1, Math.PI * 1.9);
-  ctx.strokeStyle = "#4a4a55"; ctx.lineWidth = 7; ctx.stroke();
-  circ(157, 470, 2.6, "#ffe89a"); circ(167, 470, 2.6, "#ffe89a");
+  if (n) svg.appendChild(n);
+}
+function drawScene(svg, scene, side){
+  svg.innerHTML = '';
+  const defs = el('defs',{});
+  const grad = el('linearGradient',{id:'sky',x1:0,y1:0,x2:0,y2:1});
+  grad.appendChild(el('stop',{offset:'0%','stop-color':scene.sky[0]}));
+  grad.appendChild(el('stop',{offset:'100%','stop-color':scene.sky[1]}));
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+  for (const e of scene.els) drawElement(svg, e, side);
+  const layer = el('g',{class:'fx'});
+  svg.appendChild(layer);
+  return layer;
 }
 
-// ---------- scene 2: bakery ----------
-function drawBakery(alt, t) {
-  const R = rng(4202);
-  grad(0, 0, 590, 560, [[0, "#f7e3c2"], [1, "#f2d3a4"]]);
-  for (let x = 30; x < 590; x += 56) for (let y = 34; y < 420; y += 56)
-    circ(x + (y % 112 ? 14 : 0), y, 3, "rgba(190,140,90,.35)");
-  fill(0, 470, 590, 90, 0, "#b87f4a");
-  for (let x = 0; x < 590; x += 74) line(x, 470, x - 20, 560, "#96653a", 4);
-  // bunting (diff: one flag colour)
-  ctx.beginPath(); ctx.moveTo(16, 128); ctx.quadraticCurveTo(295, 196, 574, 124);
-  ctx.strokeStyle = "#8a6238"; ctx.lineWidth = 3; ctx.stroke();
-  const flagCols = ["#d64545", "#f5b93f", "#3f9e63", "#3d9db8", "#e87fa8"];
-  for (let i = 0; i < 11; i++) {
-    const u = (i + 0.5) / 11;
-    const x = 16 + u * 558, y = 128 + Math.sin(u * Math.PI) * 42 - u * 4;
-    let c = flagCols[i % 5];
-    if (i === 3 && alt) c = "#8a5aa8"; // diff bunting
-    tri(x - 15, y, x + 15, y, x, y + 34, c);
-  }
-  // pendant lamps (diff: middle shade)
-  [120, 295, 470].forEach((x, i) => {
-    line(x, 0, x, 58, "#6b4a30", 4);
-    const c = i === 1 ? (alt ? "#3d9db8" : "#d64545") : "#f5b93f";
-    poly([[x - 34, 104], [x - 14, 58], [x + 14, 58], [x + 34, 104]], c);
-    ell(x, 108, 30, 8, "#ffe89a");
-    circ(x, 112, 9, "#fff3c4");
-  });
-  // window with awning (left)
-  fill(36, 196, 150, 190, 8, "#8a6238");
-  fill(46, 206, 130, 170, 5, "#cdeef7");
-  circ(138, 244, 20, "#ffd95e"); cloud(92, 238, 0.55, "rgba(255,255,255,.95)");
-  poly([[46, 376], [96, 322], [140, 352], [176, 330], [176, 376]], "#8fc3a8");
-  line(111, 206, 111, 376, "#8a6238", 6); line(46, 291, 176, 291, "#8a6238", 6);
-  for (let i = 0; i < 5; i++)
-    poly([[30 + i * 32, 196], [62 + i * 32, 196], [56 + i * 32, 226], [36 + i * 32, 226]],
-         i % 2 ? "#fdfbf4" : "#d64545");
-  // flower box (diff: flower colour)
-  fill(42, 386, 138, 26, 5, "#7a4a2e");
-  for (let i = 0; i < 6; i++) {
-    const x = 58 + i * 22;
-    ell(x, 384, 13, 10, "#3f9e63");
-    circ(x, 374, 8, alt ? "#8a5aa8" : "#e87fa8");
-    circ(x, 374, 3, "#ffe89a");
-  }
-  // menu board (diff: star)
-  fill(206, 196, 118, 150, 8, "#37424c");
-  fill(214, 204, 102, 134, 5, "#43525e");
-  text("MENU", 265, 224, 19, "#ffe89a", "center");
-  ["sourdough", "croissant", "cinnamon", "seed loaf"].forEach((s, i) => {
-    text(s, 224, 254 + i * 24, 14, "#e8f0f2", "left", 400);
-    text(String(3 + i), 306, 254 + i * 24, 14, "#ffe89a", "right", 400);
-  });
-  if (alt) { // diff menu star
-    star(306, 224, 11, "#ffd95e");
-  }
-  // clock (diff: time)
-  circ(478, 108, 40, "#8a6238"); circ(478, 108, 34, "#fdfbf4");
-  for (let i = 0; i < 12; i++) {
-    const a = i / 12 * Math.PI * 2;
-    line(478 + Math.cos(a) * 28, 108 + Math.sin(a) * 28,
-         478 + Math.cos(a) * 32, 108 + Math.sin(a) * 32, "#8a6238", 3);
-  }
-  const hourA = alt ? -Math.PI / 2 + 4.6 : -Math.PI / 2 + 2.6;
-  const minA = alt ? -Math.PI / 2 + 0.7 : -Math.PI / 2 + 5.2;
-  line(478, 108, 478 + Math.cos(hourA) * 18, 108 + Math.sin(hourA) * 18, "#37424c", 6);
-  line(478, 108, 478 + Math.cos(minA) * 27, 108 + Math.sin(minA) * 27, "#37424c", 4);
-  circ(478, 108, 4, "#d64545");
-  // shelves (right) with jars and loaves
-  [252, 330].forEach((y) => { fill(356, y, 218, 12, 4, "#8a6238"); });
-  const jar = (x, y, c) => {
-    fill(x, y - 44, 34, 44, 7, "rgba(230,244,248,.9)");
-    fill(x + 3, y - 34, 28, 31, 5, c);
-    fill(x - 2, y - 52, 38, 10, 4, "#b84a3c");
-  };
-  jar(372, 252, "#f5b93f");
-  jar(430, 252, alt ? "#7a4a9e" : "#d64545"); // diff jar flavour
-  jar(488, 252, "#3f9e63");
-  const loaf = (x, y, c) => {
-    ell(x, y, 34, 20, c);
-    line(x - 16, y - 12, x - 6, y - 4, "#a06c3a", 4);
-    line(x - 2, y - 15, x + 8, y - 6, "#a06c3a", 4);
-    line(x + 12, y - 12, x + 20, y - 4, "#a06c3a", 4);
-  };
-  loaf(392, 314, "#d99a54"); loaf(462, 314, "#c98d54");
-  if (!alt) loaf(532, 314, "#d99a54"); // diff loaf missing
-  else { ell(532, 326, 30, 6, "rgba(150,100,60,.35)"); }
-  // counter
-  fill(150, 452, 440, 108, 8, "#7a4a2e");
-  fill(150, 452, 440, 20, 8, "#96653a");
-  for (let x = 186; x < 580; x += 62) fill(x, 486, 44, 58, 6, "#8a5636");
-  // cake stand (diff: cherry)
-  line(212, 452, 212, 420, "#b8c4cc", 7); ell(212, 452, 34, 7, "#b8c4cc");
-  ell(212, 420, 58, 10, "#e8f0f2");
-  fill(166, 382, 92, 38, 8, "#fdfbf4");
-  fill(166, 382, 92, 14, 7, "#e87fa8");
-  for (let i = 0; i < 5; i++) circ(178 + i * 17, 398, 7, "#e87fa8");
-  circ(182, 374, 9, "#d64545"); circ(212, 368, 10, "#d64545");
-  if (!alt) circ(242, 374, 9, "#d64545"); // diff cherry
-  line(212, 360, 218, 348, "#3f7a3a", 4);
-  // croissants on a tray
-  ell(330, 446, 62, 10, "#e8f0f2");
-  [[300, 434], [336, 428], [366, 436]].forEach(([x, y]) => {
-    ell(x, y, 24, 13, "#e0a458", -0.3);
-    line(x - 10, y - 8, x - 6, y + 6, "#b87f4a", 4);
-    line(x + 4, y - 10, x + 8, y + 5, "#b87f4a", 4);
-  });
-  // cat asleep on the counter (diff: one eye open)
-  ell(462, 438, 52, 24, "#e08a4c");
-  circ(420, 426, 24, "#e08a4c");
-  tri(402, 412, 404, 392, 416, 406, "#e08a4c"); tri(430, 406, 440, 390, 442, 410, "#e08a4c");
-  tri(406, 408, 407, 398, 413, 405, "#f2b8c6"); tri(434, 404, 439, 395, 440, 407, "#f2b8c6");
-  line(452, 420, 452, 446, "#c96f36", 6); line(478, 418, 478, 448, "#c96f36", 6);
-  ctx.beginPath(); ctx.arc(508, 444, 20, Math.PI * 0.9, Math.PI * 1.9);
-  ctx.strokeStyle = "#e08a4c"; ctx.lineWidth = 11; ctx.lineCap = "round"; ctx.stroke();
-  if (alt) { circ(414, 426, 4.5, "#37424c"); circ(415.5, 424.5, 1.6, "#fff"); }
-  else { ctx.beginPath(); ctx.arc(414, 424, 6, Math.PI * 0.15, Math.PI * 0.85);
-         ctx.strokeStyle = "#7a4a2e"; ctx.lineWidth = 3; ctx.stroke(); }
-  ctx.beginPath(); ctx.arc(432, 424, 6, Math.PI * 0.15, Math.PI * 0.85);
-  ctx.strokeStyle = "#7a4a2e"; ctx.lineWidth = 3; ctx.stroke();
-  circ(423, 436, 3.4, "#c65b6e");
-  // stools
-  [86, 540].forEach((x) => {
-    ell(x, 512, 34, 10, "#b84a3c");
-    line(x - 20, 518, x - 26, 556, "#7a4a2e", 6); line(x + 20, 518, x + 26, 556, "#7a4a2e", 6);
-  });
-  void R; void t;
-}
-function star(x, y, r, c) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * 0.45 : r;
-    const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad;
-    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-  }
-  ctx.closePath(); ctx.fillStyle = c; ctx.fill();
-}
+/* ============================ GAME STATE ============================ */
+const params = new URLSearchParams(location.search);
+const state = {
+  scene: Math.min(2, Math.max(0, parseInt(params.get('scene') || '0', 10) || 0)),
+  found: new Set(), score: 0, misses: 0, hints: 3,
+  timeLeft: 0, playing: false, paused: false, over: false,
+  cross: {side:0, x:300, y:260}, muted: false, combo: 0,
+  hintId: null, wrongAt: null,
+};
+let fxL = null, fxR = null, timer = null, audio = null;
 
-// ---------- scene 3: garden party ----------
-function drawGarden(alt, t) {
-  const R = rng(90210);
-  grad(0, 0, 590, 560, [[0, "#a5dcf5"], [0.5, "#d5f0dc"], [1, "#eaf7d8"]]);
-  circ(528, 66, 34, "#ffd95e"); circ(528, 66, 27, "#ffe89a");
-  cloud(150, 58, 0.85, "rgba(255,255,255,.95)");
-  cloud(330, 44, 0.7, "rgba(255,255,255,.9)");
-  // kite (diff: colour)
-  const kx = 452 + Math.sin(t * 1.3) * 6, ky = 84 + Math.cos(t * 1.7) * 5;
-  poly([[kx, ky - 42], [kx + 32, ky], [kx, ky + 48], [kx - 32, ky]], alt ? "#3d9db8" : "#d64545");
-  poly([[kx, ky - 42], [kx + 32, ky], [kx, ky]], alt ? "#7fc6dd" : "#f08a8a");
-  line(kx, ky, kx - 70, ky + 190, "rgba(90,70,50,.6)", 2);
-  for (let i = 1; i <= 4; i++) {
-    const bx = kx - i * 7, by = ky + 48 + i * 26;
-    tri(bx - 10, by, bx + 10, by, bx, by + 12, i % 2 ? "#f5b93f" : "#3f9e63");
-  }
-  // fence
-  fill(0, 300, 590, 12, 3, "#c9a876");
-  fill(0, 344, 590, 12, 3, "#c9a876");
-  for (let x = 8; x < 590; x += 46) {
-    poly([[x, 282], [x + 11, 268], [x + 22, 282], [x + 22, 372], [x, 372]], "#dcbf92");
-  }
-  // lawn
-  grad(0, 372, 590, 188, [[0, "#7cc46a"], [1, "#4f9e4a"]]);
-  ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 3; ctx.lineCap = "round";
-  for (let i = 0; i < 60; i++) {
-    const x = R() * 580 + 4, y = 386 + R() * 164;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 3, y - 9); ctx.stroke();
-  }
-  // apple tree (left)
-  poly([[104, 400], [122, 400], [118, 300], [108, 300]], "#7a4a2e");
-  line(113, 320, 66, 262, "#7a4a2e", 13); line(113, 312, 164, 256, "#7a4a2e", 13);
-  [[113, 196, 86], [52, 238, 56], [176, 238, 58], [84, 150, 54], [150, 148, 52]].forEach(([x, y, r]) =>
-    circ(x, y, r, "#4f9e4a"));
-  [[113, 196, 74], [60, 232, 46], [168, 232, 48]].forEach(([x, y, r]) => circ(x, y, r, "#63b457"));
-  const apples = [[70, 190], [140, 160], [180, 220], [96, 252], [150, 262], [46, 226], [120, 210]];
-  apples.forEach(([x, y]) => { circ(x, y, 9, "#d64545"); circ(x - 3, y - 3, 3, "#f08a8a"); });
-  if (!alt) { // diff: bird in tree
-    ell(128, 168, 17, 13, "#3d9db8", -0.3); circ(142, 156, 10, "#3d9db8");
-    tri(150, 154, 164, 158, 150, 162, "#f5b93f");
-    circ(144, 154, 2.6, "#22303a");
-    poly([[112, 174], [92, 188], [116, 186]], "#2e7f9e");
-    ell(128, 172, 10, 7, "#bfe6f2", -0.3);
-  }
-  // small tree (right) + balloons (diff: one popped)
-  poly([[540, 400], [556, 400], [552, 316], [544, 316]], "#7a4a2e");
-  circ(548, 268, 56, "#57a84e"); circ(516, 296, 40, "#63b457"); circ(578, 296, 38, "#63b457");
-  const balloon = (x, y, c) => {
-    ell(x, y, 24, 30, c); ell(x - 8, y - 10, 7, 11, "rgba(255,255,255,.55)", -0.4);
-    tri(x - 5, y + 30, x + 5, y + 30, x, y + 38, c);
-    ctx.beginPath(); ctx.moveTo(x, y + 38);
-    ctx.quadraticCurveTo(x + 12, y + 70, x - 4, y + 104);
-    ctx.strokeStyle = "rgba(90,70,50,.7)"; ctx.lineWidth = 2; ctx.stroke();
-  };
-  balloon(500, 196, "#e87fa8");
-  if (!alt) balloon(548, 168, "#f5b93f"); // diff balloon
-  balloon(540, 232, "#3d9db8");
-  // sunflowers (left edge; diff: seeds)
-  [[40, 380], [74, 352], [108, 392]].forEach(([x, y], i) => {
-    line(x, 500, x, y + 16, "#3f7a3a", 6);
-    ell(x - 14, y + 62, 16, 8, "#57a84e", -0.6); ell(x + 14, y + 84, 16, 8, "#57a84e", 0.6);
-    for (let p = 0; p < 10; p++) {
-      const a = p / 10 * Math.PI * 2;
-      ell(x + Math.cos(a) * 24, y + Math.sin(a) * 24, 13, 7, "#f5c93f", a);
-    }
-    circ(x, y, 19, i === 1 && alt ? "#e8d9ae" : "#7a4a2e");
-    if (!(i === 1 && alt)) { circ(x - 6, y - 4, 3, "#5a3620"); circ(x + 6, y + 3, 3, "#5a3620"); circ(x, y + 8, 3, "#5a3620"); }
-  });
-  // butterfly (diff: wing colour)
-  const bx = 330 + Math.sin(t * 2.2) * 8, by = 238 + Math.cos(t * 3) * 6;
-  const wc = alt ? "#e87fa8" : "#8a5aa8";
-  ell(bx - 18, by - 10, 19, 13, wc, -0.6); ell(bx + 18, by - 10, 19, 13, wc, 0.6);
-  ell(bx - 14, by + 12, 14, 10, wc, 0.5); ell(bx + 14, by + 12, 14, 10, wc, -0.5);
-  circ(bx - 20, by - 12, 4, "#ffe89a"); circ(bx + 20, by - 12, 4, "#ffe89a");
-  ell(bx, by, 5, 17, "#37424c");
-  line(bx, by - 14, bx - 12, by - 30, "#37424c", 3); line(bx, by - 14, bx + 12, by - 30, "#37424c", 3);
-  // picnic blanket
-  poly([[168, 470], [420, 470], [462, 548], [126, 548]], "#fdfbf4");
-  for (let i = 0; i < 5; i++) {
-    const y = 470 + i * 16;
-    poly([[168 - i * 8, y], [420 + i * 8, y], [428 + i * 8, y + 8], [160 - i * 8, y + 8]],
-         "rgba(214,69,69,.75)");
-  }
-  for (let i = 0; i < 6; i++) {
-    const x = 196 + i * 40;
-    poly([[x, 470], [x + 18, 470], [x + 8, 548], [x - 14, 548]], "rgba(214,69,69,.45)");
-  }
-  // basket
-  poly([[176, 486], [238, 486], [230, 530], [184, 530]], "#c98d54");
-  fill(172, 476, 70, 14, 6, "#a06c3a");
-  ctx.beginPath(); ctx.arc(207, 478, 30, Math.PI, 0);
-  ctx.strokeStyle = "#a06c3a"; ctx.lineWidth = 7; ctx.stroke();
-  circ(192, 472, 11, "#d64545"); circ(216, 468, 11, "#f5b93f");
-  // cake on the blanket (diff: a slice eaten)
-  ell(330, 512, 52, 10, "#e8f0f2");
-  fill(288, 474, 84, 36, 8, "#fdfbf4"); fill(288, 474, 84, 13, 6, "#8a5aa8");
-  circ(306, 466, 8, "#d64545"); circ(330, 462, 9, "#d64545"); circ(354, 466, 8, "#d64545");
-  if (alt) poly([[330, 474], [372, 474], [372, 510], [330, 510]], "#f2d3a4"); // diff slice cut away
-  // teacups (diff: one colour)
-  const cup = (x, y, c) => {
-    ell(x, y + 16, 22, 6, "#e8f0f2");
-    poly([[x - 17, y - 12], [x + 17, y - 12], [x + 12, y + 14], [x - 12, y + 14]], c);
-    ctx.beginPath(); ctx.arc(x + 20, y, 9, -1.2, 1.2);
-    ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.stroke();
-    ell(x, y - 12, 17, 5, "#a06c3a");
-  };
-  cup(238, 492, alt ? "#3f9e63" : "#3d9db8"); // diff cup
-  cup(404, 500, "#e87fa8");
-  // tulip bed (diff: colour)
-  fill(56, 516, 150, 34, 10, "#6b4a30");
-  for (let i = 0; i < 7; i++) {
-    const x = 76 + i * 19, y = 492 + (i % 2) * 8;
-    line(x, 522, x, y + 12, "#3f7a3a", 4);
-    const c = alt ? "#f5b93f" : "#e87fa8";
-    poly([[x - 9, y - 12], [x - 3, y - 2], [x, y - 14], [x + 4, y - 2], [x + 9, y - 12],
-          [x + 7, y + 10], [x - 7, y + 10]], c);
-  }
-  // dog sitting by the blanket (diff: spot)
-  ell(448, 506, 44, 36, "#f2e3c9");
-  ell(416, 522, 20, 14, "#f2e3c9"); ell(480, 522, 20, 14, "#f2e3c9");
-  if (!alt) ell(448, 478, 24, 20, "#b87f4a", 0.4); // diff spot
-  circ(448, 440, 34, "#f7ecd4");
-  ell(420, 438, 13, 26, "#b87f4a", 0.35); ell(476, 438, 13, 26, "#b87f4a", -0.35);
-  ell(448, 458, 18, 13, "#fffaf0");
-  circ(448, 450, 7, "#37424c");
-  circ(434, 434, 4.4, "#37424c"); circ(462, 434, 4.4, "#37424c");
-  ctx.beginPath(); ctx.arc(448, 460, 10, 0.25, Math.PI - 0.25);
-  ctx.strokeStyle = "#7a4a2e"; ctx.lineWidth = 3.5; ctx.stroke();
-  ell(448, 472, 9, 12, "#e87fa8"); // tongue
-  ctx.beginPath(); ctx.arc(492, 516, 22, Math.PI * 1.05, Math.PI * 1.85);
-  ctx.strokeStyle = "#f2e3c9"; ctx.lineWidth = 12; ctx.lineCap = "round"; ctx.stroke();
-  // watering can (diff: colour)
-  const canC = alt ? "#d64545" : "#3d9db8";
-  fill(522, 428, 52, 42, 9, canC);
-  poly([[522, 442], [490, 418], [482, 430], [522, 462]], canC);
-  ell(484, 424, 12, 8, canC, -0.7);
-  ctx.beginPath(); ctx.arc(548, 428, 22, Math.PI, 0);
-  ctx.strokeStyle = canC; ctx.lineWidth = 8; ctx.stroke();
-  line(574, 438, 588, 420, canC, 9);
-  // scattered flowers
-  const cols = ["#e87fa8", "#f5c93f", "#fdfbf4", "#b48ce0"];
-  for (let i = 0; i < 34; i++) {
-    const x = R() * 570 + 8, y = 400 + R() * 148;
-    if (x > 120 && x < 470 && y > 462) continue;
-    circ(x, y, 4.5, cols[i % 4]); circ(x, y, 1.8, "#ffe89a");
-  }
-}
-
-// ---------- sound (generated, no assets) ----------
-let audio = null, muted = false;
-function beep(freq, dur, type, vol, slide) {
-  if (muted) return;
-  try {
+function beep(freq, dur=0.12, type='sine', gain=0.06){
+  if (state.muted) return;
+  try{
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     const o = audio.createOscillator(), g = audio.createGain();
-    o.type = type || "sine"; o.frequency.value = freq;
-    if (slide) o.frequency.exponentialRampToValueAtTime(slide, audio.currentTime + dur);
-    g.gain.setValueAtTime(vol || 0.12, audio.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
     o.connect(g).connect(audio.destination);
     o.start(); o.stop(audio.currentTime + dur);
-  } catch (e) { /* sound is optional */ }
+  }catch(_){ /* sound is decoration only */ }
 }
-const sfx = {
-  found: () => { beep(880, 0.14, "sine", 0.14); setTimeout(() => beep(1318, 0.2, "sine", 0.12), 90); },
-  wrong: () => beep(190, 0.22, "square", 0.07, 120),
-  hint: () => beep(1046, 0.3, "triangle", 0.1, 1568),
-  clear: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.28, "triangle", 0.13), i * 130)),
-  over: () => [392, 330, 262].forEach((f, i) => setTimeout(() => beep(f, 0.34, "triangle", 0.12), i * 180)),
-};
+const scene = () => SCENES[state.scene];
+const remain = () => scene().diffs.length - state.found.size;
 
-// ---------- game state ----------
-const G = {
-  mode: "menu",           // menu | play | paused | clear | over | win
-  level: 0, found: new Set(), score: 0, levelScore: 0,
-  timeLeft: 0, mistakes: 0, hints: 3, streak: 0,
-  cursor: { panel: 0, x: 295, y: 280 }, hover: null,
-  marks: [],              // transient wrong/hint markers {panel,x,y,kind,until}
-  message: "", messageUntil: 0, startedAt: 0, totalTime: 0,
-  unlocked: 1, best: Number(localStorage.getItem("twin-pictures-best") || 0),
-};
-const level = () => LEVELS[G.level];
-const remaining = () => level().diffs.length - G.found.size;
+function fmtClock(s){
+  s = Math.max(0, Math.ceil(s));
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}
+function say(text){ $('msg').textContent = text; }
 
-function say(msg) {
-  G.message = msg; G.messageUntil = performance.now() + 2600;
-  statusEl.textContent = msg;
+function renderHud(){
+  $('sceneLabel').textContent =
+    `Level ${state.scene+1} of ${SCENES.length} · ${scene().name}`;
+  $('remainBig').textContent = remain();
+  $('remainWords').textContent = remain() === 1
+    ? 'difference still hiding' : 'differences still hiding';
+  $('dots').innerHTML = scene().diffs.map(d =>
+    `<span class="dot ${state.found.has(d.id)?'on':''}">${state.found.has(d.id)?'✓':''}</span>`
+  ).join('');
+  $('score').textContent = state.score;
+  $('misses').textContent = state.misses;
+  $('hintPips').textContent = '●'.repeat(state.hints) + '○'.repeat(3 - state.hints);
+  $('clock').textContent = fmtClock(state.timeLeft);
+  const pct = Math.max(0, Math.min(100, state.timeLeft / scene().time * 100));
+  $('timebar').style.width = pct + '%';
+  $('timebar').className = state.timeLeft <= 30 ? 'low' : '';
+  $('hintBtn').disabled = state.hints <= 0 || !state.playing || state.over;
+  document.querySelectorAll('#sceneBtns button').forEach((b,i)=>{
+    b.className = i === state.scene ? 'on' : '';
+  });
+  $('frameL').classList.toggle('active', state.cross.side === 0 && state.playing);
+  $('frameR').classList.toggle('active', state.cross.side === 1 && state.playing);
 }
-function startLevel(i, keepScore) {
-  G.level = i;
-  G.found = new Set(); G.marks = [];
-  G.timeLeft = level().time; G.mistakes = 0; G.hints = 3; G.streak = 0;
-  G.levelScore = 0;
-  if (!keepScore) { G.score = 0; G.totalTime = 0; }
-  G.cursor = { panel: 0, x: 295, y: 280 };
-  G.mode = "play"; G.startedAt = performance.now();
-  say(level().name + ": find " + level().diffs.length + " differences.");
-}
-function guess(panel, x, y) {
-  if (G.mode !== "play") return;
-  const hit = level().diffs.find(d =>
-    !G.found.has(d.id) && Math.hypot(d.x - x, d.y - y) <= d.r + 6);
-  if (hit) {
-    G.found.add(hit.id);
-    G.streak++;
-    const pts = 100 + Math.min(50, (G.streak - 1) * 10);
-    G.score += pts; G.levelScore += pts;
-    sfx.found();
-    say("Found: " + hit.label + ". " + remaining() + " to go.");
-    if (remaining() === 0) levelClear();
-  } else {
-    const already = level().diffs.some(d =>
-      G.found.has(d.id) && Math.hypot(d.x - x, d.y - y) <= d.r + 6);
-    if (already) { say("Already found that one."); return; }
-    G.mistakes++; G.streak = 0;
-    G.timeLeft = Math.max(0, G.timeLeft - 5);
-    G.score = Math.max(0, G.score - 25);
-    G.marks.push({ panel, x, y, kind: "wrong", until: performance.now() + 900 });
-    sfx.wrong();
-    say("Not a difference. Minus 5 seconds.");
-    if (G.timeLeft <= 0) gameOver();
+
+function drawFx(){
+  for (const [layer, side] of [[fxL,0],[fxR,1]]){
+    if (!layer) continue;
+    layer.innerHTML = '';
+    for (const d of scene().diffs){
+      if (!state.found.has(d.id)) continue;
+      layer.appendChild(el('circle',{cx:d.x,cy:d.y,r:d.r,class:'marker-ring'}));
+      const bx = d.x + d.r*0.72, by = d.y - d.r*0.72;
+      layer.appendChild(el('circle',{cx:bx,cy:by,r:15,class:'marker-badge'}));
+      layer.appendChild(el('path',{
+        d:`M ${bx-7} ${by} L ${bx-2} ${by+6} L ${bx+8} ${by-6}`,class:'marker-check'}));
+    }
+    if (state.hintId){
+      const d = scene().diffs.find(v => v.id === state.hintId);
+      if (d) layer.appendChild(el('circle',
+        {cx:d.x,cy:d.y,r:d.r+8,class:'hint-ring'}));
+    }
+    if (state.wrongAt && state.wrongAt.side === side){
+      const {x,y} = state.wrongAt, r = 15;
+      layer.appendChild(el('path',{d:`M ${x-r} ${y-r} L ${x+r} ${y+r}`,class:'wrong-x'}));
+      layer.appendChild(el('path',{d:`M ${x+r} ${y-r} L ${x-r} ${y+r}`,class:'wrong-x'}));
+    }
+    if (state.playing && !state.paused && state.cross.side === side){
+      const {x,y} = state.cross;
+      layer.appendChild(el('circle',{cx:x,cy:y,r:17,class:'cross'}));
+      layer.appendChild(el('path',{d:`M ${x-26} ${y} H ${x-8} M ${x+8} ${y} H ${x+26} `+
+                                     `M ${x} ${y-26} V ${y-8} M ${x} ${y+8} V ${y+26}`,
+                                     class:'cross'}));
+    }
   }
 }
-function useHint() {
-  if (G.mode !== "play" || G.hints <= 0) return;
-  const left = level().diffs.filter(d => !G.found.has(d.id));
+function refresh(){ renderHud(); drawFx(); }
+
+function startScene(idx, keepScore=false){
+  state.scene = idx;
+  state.found = new Set();
+  state.misses = 0; state.hints = 3; state.combo = 0;
+  state.timeLeft = scene().time;
+  state.playing = true; state.paused = false; state.over = false;
+  state.hintId = null; state.wrongAt = null;
+  state.cross = {side:0, x:300, y:260};
+  if (!keepScore) state.score = 0;
+  fxL = drawScene($('svgL'), scene(), 0);
+  fxR = drawScene($('svgR'), scene(), 1);
+  $('overlay').classList.remove('show');
+  $('pauseBtn').textContent = 'Pause (P)';
+  say(`Two pictures, almost twins. ${scene().diffs.length} differences are hiding in ${scene().name}.`);
+  clearInterval(timer);
+  timer = setInterval(tick, 250);
+  refresh();
+}
+function tick(){
+  if (!state.playing || state.paused || state.over) return;
+  state.timeLeft -= 0.25;
+  if (state.timeLeft <= 0){ state.timeLeft = 0; endScene(false); }
+  refresh();
+}
+function endScene(won){
+  state.over = true; state.playing = false;
+  clearInterval(timer);
+  let bonus = 0;
+  if (won){
+    bonus = Math.ceil(state.timeLeft) * 2 + state.hints * 25;
+    state.score += bonus;
+    beep(660,.16); setTimeout(()=>beep(880,.22),140);
+  } else beep(180,.35,'triangle');
+  const last = state.scene >= SCENES.length - 1;
+  $('ovTitle').textContent = won
+    ? (last ? 'Every twin unmasked!' : 'Scene complete!')
+    : 'Time\u2019s up';
+  $('ovText').textContent = won
+    ? `You found all ${scene().diffs.length} differences in ${scene().name} ` +
+      `with ${fmtClock(state.timeLeft)} to spare. Time and hint bonus +${bonus}. ` +
+      `Score so far: ${state.score}.`
+    : `${remain()} difference${remain()===1?' was':'s were'} still hiding in ` +
+      `${scene().name}. Score so far: ${state.score}.`;
+  $('ovBtn').textContent = won && !last ? 'Next scene' : 'Play again';
+  $('overlay').classList.add('show');
+  refresh();
+}
+
+function guess(side, x, y){
+  if (!state.playing || state.paused || state.over) return;
+  state.cross = {side, x, y};
+  const hit = scene().diffs.find(d =>
+    !state.found.has(d.id) && Math.hypot(d.x-x, d.y-y) <= d.r);
+  if (hit){
+    state.found.add(hit.id);
+    state.combo += 1;
+    const gain = 100 + (state.combo - 1) * 20;
+    state.score += gain;
+    if (state.hintId === hit.id) state.hintId = null;
+    state.wrongAt = null;
+    beep(740,.12); setTimeout(()=>beep(990,.14),90);
+    say(remain() === 0
+      ? `Found: ${hit.label}. That was the last one!`
+      : `Found: ${hit.label}. +${gain} · ${remain()} to go.`);
+    refresh();
+    if (remain() === 0) setTimeout(()=>endScene(true), 650);
+  } else {
+    const already = scene().diffs.some(d =>
+      state.found.has(d.id) && Math.hypot(d.x-x, d.y-y) <= d.r);
+    if (already){ say('That one is already circled. Keep hunting.'); refresh(); return; }
+    state.misses += 1; state.combo = 0;
+    state.timeLeft = Math.max(0, state.timeLeft - 5);
+    state.wrongAt = {side, x, y};
+    beep(220,.18,'square',.04);
+    say('No difference there — the twins agree. −5 seconds.');
+    const frame = side === 0 ? $('frameL') : $('frameR');
+    frame.classList.remove('shake'); void frame.offsetWidth;
+    frame.classList.add('shake');
+    setTimeout(()=>{ state.wrongAt = null; drawFx(); }, 900);
+    if (state.timeLeft <= 0){ refresh(); endScene(false); return; }
+    refresh();
+  }
+}
+function useHint(){
+  if (!state.playing || state.paused || state.over || state.hints <= 0) return;
+  const left = scene().diffs.filter(d => !state.found.has(d.id));
   if (!left.length) return;
-  const d = left[Math.floor(Math.random() * left.length)];
-  G.hints--; G.score = Math.max(0, G.score - 50); G.streak = 0;
-  G.marks.push({ panel: 0, x: d.x, y: d.y, kind: "hint", until: performance.now() + 2600 });
-  G.marks.push({ panel: 1, x: d.x, y: d.y, kind: "hint", until: performance.now() + 2600 });
-  sfx.hint();
-  say("Hint: look inside the pulsing ring. " + G.hints + " hints left.");
+  state.hints -= 1;
+  state.score = Math.max(0, state.score - 40);
+  state.hintId = left[Math.floor(Math.random()*left.length)].id;
+  beep(520,.15,'sine',.05);
+  say('A dashed ring is circling one hiding spot. −40 points.');
+  refresh();
+  setTimeout(()=>{ state.hintId = null; drawFx(); }, 2600);
 }
-function levelClear() {
-  const bonus = Math.ceil(G.timeLeft) * 5;
-  G.score += bonus; G.levelScore += bonus;
-  G.totalTime += level().time - G.timeLeft;
-  G.unlocked = Math.max(G.unlocked, Math.min(LEVELS.length, G.level + 2));
-  sfx.clear();
-  G.mode = G.level === LEVELS.length - 1 ? "win" : "clear";
-  if (G.mode === "win" && G.score > G.best) {
-    G.best = G.score;
-    try { localStorage.setItem("twin-pictures-best", String(G.best)); } catch (e) {}
-  }
-  say("Picture complete! Time bonus " + bonus + ".");
-}
-function gameOver() {
-  G.mode = "over"; sfx.over();
-  say("Time is up. " + remaining() + " differences were still hiding.");
+function togglePause(){
+  if (!state.playing || state.over) return;
+  state.paused = !state.paused;
+  $('pauseBtn').textContent = state.paused ? 'Resume (P)' : 'Pause (P)';
+  say(state.paused ? 'Paused. The twins wait patiently.' : 'Back to the hunt.');
+  refresh();
 }
 
-// ---------- rendering ----------
-function drawPanel(panel, t, now) {
-  const px = panel === 0 ? PANEL.lx : PANEL.rx;
-  ctx.save();
-  rr(px - 6, PANEL.y - 6, PANEL.w + 12, PANEL.h + 12, 18);
-  ctx.fillStyle = "#fdf8ec"; ctx.fill();
-  ctx.strokeStyle = "#0e141d"; ctx.lineWidth = 3; ctx.stroke();
-  rr(px, PANEL.y, PANEL.w, PANEL.h, 12); ctx.clip();
-  ctx.translate(px, PANEL.y);
-  level().scene(panel === 1, t);
-  // found markers on both pictures
-  for (const d of level().diffs) {
-    if (!G.found.has(d.id)) continue;
-    ring(d.x, d.y, d.r * 0.82, "rgba(255,255,255,.9)", 9);
-    ring(d.x, d.y, d.r * 0.82, "#2e9e57", 5);
-    circ(d.x + d.r * 0.62, d.y - d.r * 0.62, 15, "#2e9e57");
-    ring(d.x + d.r * 0.62, d.y - d.r * 0.62, 15, "#ffffff", 3);
-    ctx.beginPath();
-    ctx.moveTo(d.x + d.r * 0.62 - 7, d.y - d.r * 0.62);
-    ctx.lineTo(d.x + d.r * 0.62 - 2, d.y - d.r * 0.62 + 6);
-    ctx.lineTo(d.x + d.r * 0.62 + 8, d.y - d.r * 0.62 - 6);
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.stroke();
-  }
-  // transient marks
-  for (const m of G.marks) {
-    if (m.panel !== panel || m.until < now) continue;
-    if (m.kind === "wrong") {
-      const a = Math.min(1, (m.until - now) / 500);
-      ctx.globalAlpha = a;
-      line(m.x - 18, m.y - 18, m.x + 18, m.y + 18, "#d64545", 8);
-      line(m.x + 18, m.y - 18, m.x - 18, m.y + 18, "#d64545", 8);
-      ctx.globalAlpha = 1;
-    } else {
-      const p = 1 + Math.sin(now / 160) * 0.12;
-      ring(m.x, m.y, 52 * p, "rgba(255,255,255,.85)", 10);
-      ring(m.x, m.y, 52 * p, "#f5a623", 5);
-    }
-  }
-  // keyboard crosshair
-  if (G.mode === "play" && G.cursor.panel === panel && G.cursorShown) {
-    const { x, y } = G.cursor;
-    ring(x, y, 26, "rgba(255,255,255,.9)", 7);
-    ring(x, y, 26, "#274b73", 3.5);
-    line(x - 38, y, x - 14, y, "#274b73", 3.5); line(x + 14, y, x + 38, y, "#274b73", 3.5);
-    line(x, y - 38, x, y - 14, "#274b73", 3.5); line(x, y + 14, x, y + 38, "#274b73", 3.5);
-    circ(x, y, 3.5, "#274b73");
-  }
-  // mouse hover magnifier
-  if (G.mode === "play" && G.hover && G.hover.panel === panel) {
-    ring(G.hover.x, G.hover.y, 30, "rgba(255,255,255,.55)", 8);
-    ring(G.hover.x, G.hover.y, 30, "rgba(39,75,115,.8)", 3);
-  }
-  ctx.restore();
+/* ============================ INPUT ============================ */
+function svgPoint(svg, ev){
+  const r = svg.getBoundingClientRect();
+  return {
+    x: Math.max(0, Math.min(600, (ev.clientX - r.left) / r.width * 600)),
+    y: Math.max(0, Math.min(520, (ev.clientY - r.top) / r.height * 520)),
+  };
 }
-
-const BUTTONS = [
-  { id: "hint", label: "Hint (H)", x: 852, y: 716, w: 128, h: 52 },
-  { id: "pause", label: "Pause (P)", x: 992, y: 716, w: 128, h: 52 },
-  { id: "restart", label: "Restart (R)", x: 1132, y: 716, w: 128, h: 52 },
-];
-function drawHud(now) {
-  grad(0, 0, W, H, [[0, "#22344a"], [1, "#17202b"]]);
-  text("TWIN PICTURES", 28, 34, 27, "#fdf8ec", "left");
-  text("Level " + (G.level + 1) + " of " + LEVELS.length + " · " + level().name,
-       28, 70, 19, "#b9c9d9", "left", 400);
-  // remaining counter: the heart of the HUD
-  fill(452, 14, 376, 82, 16, "#fdf8ec");
-  text(String(remaining()), 512, 56, 56, "#c0392b", "center");
-  text(remaining() === 1 ? "difference\nstill hiding" : "differences\nstill hiding",
-       548, 42, 19, "#43525e", "left");
-  level().diffs.forEach((d, i) => {
-    const x = 560 + i * 26;
-    circ(x, 80, 9, G.found.has(d.id) ? "#2e9e57" : "#d8dee6");
-    if (G.found.has(d.id)) {
-      ctx.beginPath(); ctx.moveTo(x - 4, 80); ctx.lineTo(x - 1, 84); ctx.lineTo(x + 5, 76);
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
-    }
+for (const [svg, side] of [[$('svgL'),0],[$('svgR'),1]]){
+  svg.addEventListener('pointerdown', ev=>{
+    const p = svgPoint(svg, ev);
+    guess(side, p.x, p.y);
   });
-  // score / hints / mistakes
-  text("Score", 862, 30, 16, "#8fa6bb", "left", 400);
-  text(String(G.score), 862, 62, 34, "#ffd95e", "left");
-  text("Hints", 992, 30, 16, "#8fa6bb", "left", 400);
-  text("●".repeat(G.hints) + "○".repeat(3 - G.hints), 992, 62, 24, "#7fc6dd", "left");
-  text("Misses", 1132, 30, 16, "#8fa6bb", "left", 400);
-  text(String(G.mistakes), 1132, 62, 34, "#f08a8a", "left");
-  // timer bar
-  const frac = Math.max(0, G.timeLeft / level().time);
-  fill(28, 92, W - 56, 14, 7, "#33465e");
-  fill(28, 92, (W - 56) * frac, 14, 7, frac < 0.18 ? "#d64545" : frac < 0.4 ? "#f5a623" : "#2e9e57");
-  const mm = Math.floor(G.timeLeft / 60), ss = Math.floor(G.timeLeft % 60);
-  text(mm + ":" + String(ss).padStart(2, "0"), W - 28, 70, 19,
-       frac < 0.18 ? "#f08a8a" : "#b9c9d9", "right");
-  // bottom bar: message + controls + buttons
-  if (G.message && G.messageUntil > now)
-    text(G.message, 28, 724, 21, "#ffe89a", "left", 400);
-  else
-    text("Click a difference in either picture — or aim with arrow keys and press Enter.",
-         28, 724, 19, "#b9c9d9", "left", 400);
-  text("Tab switches picture · H hint · P pause · R restart · M " + (muted ? "unmute" : "mute") + " · wrong click −5s",
-       28, 756, 16, "#71879c", "left", 400);
-  for (const b of BUTTONS) {
-    const dis = b.id === "hint" && G.hints <= 0;
-    fill(b.x, b.y, b.w, b.h, 12, dis ? "#33465e" : "#2e4a68");
-    text(b.id === "pause" && G.mode === "paused" ? "Resume (P)" : b.label,
-         b.x + b.w / 2, b.y + b.h / 2, 17, dis ? "#71879c" : "#fdf8ec", "center");
-  }
-}
-
-function overlayCard(title, lines, actions) {
-  ctx.fillStyle = "rgba(14,20,29,.62)"; ctx.fillRect(0, 0, W, H);
-  fill(340, 196, 600, 392, 24, "#fdf8ec");
-  text(title, W / 2, 262, 44, "#22344a", "center");
-  lines.forEach((s, i) => text(s, W / 2, 322 + i * 34, 21, "#43525e", "center", 400));
-  actions.forEach((a, i) => {
-    const y = 322 + lines.length * 34 + 26 + i * 64;
-    a.rect = { x: 490, y: y - 26, w: 300, h: 52 };
-    fill(a.rect.x, a.rect.y, a.rect.w, a.rect.h, 14, i === 0 ? "#2e9e57" : "#2e4a68");
-    text(a.label, W / 2, y, 20, "#fdf8ec", "center");
+  svg.addEventListener('pointermove', ev=>{
+    if (!state.playing) return;
+    const p = svgPoint(svg, ev);
+    state.cross = {side, x:p.x, y:p.y};
+    drawFx();
+    $('frameL').classList.toggle('active', side === 0);
+    $('frameR').classList.toggle('active', side === 1);
   });
-  G.actions = actions;
 }
-function drawMenu(t) {
-  grad(0, 0, W, H, [[0, "#22344a"], [1, "#17202b"]]);
-  text("TWIN PICTURES", W / 2, 92, 64, "#fdf8ec", "center");
-  text("Two pictures. A handful of lies. Find every difference before the clock does.",
-       W / 2, 146, 21, "#b9c9d9", "center", 400);
-  G.actions = [];
-  LEVELS.forEach((lv, i) => {
-    const x = 128 + i * 356, y = 196, w = 320, h = 330;
-    const locked = i + 1 > G.unlocked && !SHOT;
-    fill(x, y, w, h, 20, "#fdf8ec");
-    ctx.save(); rr(x + 14, y + 14, w - 28, 208, 12); ctx.clip();
-    ctx.translate(x + 14, y + 14 - 26); ctx.scale((w - 28) / 590, (w - 28) / 590);
-    lv.scene(false, t);
-    ctx.restore();
-    text(lv.name, x + w / 2, y + 254, 25, "#22344a", "center");
-    text(lv.diffs.length + " differences · " + Math.floor(lv.time / 60) + ":" +
-         String(lv.time % 60).padStart(2, "0") + " on the clock",
-         x + w / 2, y + 288, 17, "#71879c", "center", 400);
-    if (locked) {
-      ctx.fillStyle = "rgba(23,32,43,.55)"; rr(x, y, w, h, 20); ctx.fill();
-      text("Finish the picture before", x + w / 2, y + 160, 20, "#fdf8ec", "center");
-    } else {
-      G.actions.push({ label: lv.name, rect: { x, y, w, h }, run: () => startLevel(i, false) });
-    }
-  });
-  text("Click a picture (or press 1–3) to begin. In game: click either twin, or use arrow keys + Enter.",
-       W / 2, 584, 19, "#b9c9d9", "center", 400);
-  text("Wrong clicks cost 5 seconds. Hints pulse a ring around one hiding difference. Streaks earn bonus points.",
-       W / 2, 620, 19, "#b9c9d9", "center", 400);
-  if (G.best > 0) text("Best full run: " + G.best, W / 2, 672, 19, "#ffd95e", "center");
-}
-
-let lastTs = 0;
-function frame(ts) {
-  const now = performance.now();
-  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
-  lastTs = ts;
-  const t = SHOT ? 1.7 : ts / 1000;
-  if (G.mode === "play" && !SHOT) {
-    G.timeLeft -= dt;
-    if (G.timeLeft <= 0) { G.timeLeft = 0; gameOver(); }
-  }
-  G.marks = G.marks.filter(m => m.until > now - 400);
-  if (G.mode === "menu") {
-    drawMenu(t);
-  } else {
-    drawHud(now);
-    drawPanel(0, t, now);
-    drawPanel(1, t, now);
-    G.actions = [];
-    if (G.mode === "paused") {
-      overlayCard("Paused", ["The twins are holding still.", "Remaining: " + remaining()],
-        [{ label: "Resume", run: () => { G.mode = "play"; } },
-         { label: "Back to menu", run: () => { G.mode = "menu"; } }]);
-    } else if (G.mode === "clear") {
-      overlayCard("Picture complete!", [
-        level().name + " solved with " + Math.ceil(G.timeLeft) + "s to spare.",
-        "Level score " + G.levelScore + " · Total " + G.score,
-        "Misses " + G.mistakes + " · Hints left " + G.hints,
-      ], [{ label: "Next picture →", run: () => startLevel(G.level + 1, true) },
-          { label: "Back to menu", run: () => { G.mode = "menu"; } }]);
-    } else if (G.mode === "over") {
-      // reveal what was hiding
-      for (const d of level().diffs) if (!G.found.has(d.id)) {
-        ring(PANEL.lx + d.x, PANEL.y + d.y, d.r * 0.82, "#f5a623", 5);
-        ring(PANEL.rx + d.x, PANEL.y + d.y, d.r * 0.82, "#f5a623", 5);
-      }
-      overlayCard("Time's up", [
-        remaining() + " differences were still hiding (ringed in amber).",
-        "Score " + G.score + " · Found " + G.found.size + " of " + level().diffs.length,
-      ], [{ label: "Try this picture again", run: () => startLevel(G.level, false) },
-          { label: "Back to menu", run: () => { G.mode = "menu"; } }]);
-    } else if (G.mode === "win") {
-      overlayCard("All three twins solved!", [
-        "Final score " + G.score + (G.score >= G.best ? " — a new best!" : " · Best " + G.best),
-        "Total time " + Math.floor(G.totalTime / 60) + "m " + Math.round(G.totalTime % 60) + "s",
-        "Sharp eyes. The pictures never stood a chance.",
-      ], [{ label: "Play again", run: () => startLevel(0, false) },
-          { label: "Back to menu", run: () => { G.mode = "menu"; } }]);
-    }
-  }
-  requestAnimationFrame(frame);
-}
-
-// ---------- input ----------
-function toGame(e) {
-  const r = cv.getBoundingClientRect();
-  return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
-}
-function panelAt(p) {
-  for (const panel of [0, 1]) {
-    const px = panel === 0 ? PANEL.lx : PANEL.rx;
-    if (p.x >= px && p.x <= px + PANEL.w && p.y >= PANEL.y && p.y <= PANEL.y + PANEL.h)
-      return { panel, x: p.x - px, y: p.y - PANEL.y };
-  }
-  return null;
-}
-cv.addEventListener("pointermove", (e) => { G.hover = panelAt(toGame(e)); });
-cv.addEventListener("pointerleave", () => { G.hover = null; });
-cv.addEventListener("pointerdown", (e) => {
-  const p = toGame(e);
-  if (G.actions) for (const a of G.actions) {
-    if (a.rect && p.x >= a.rect.x && p.x <= a.rect.x + a.rect.w &&
-        p.y >= a.rect.y && p.y <= a.rect.y + a.rect.h) { a.run(); return; }
-  }
-  if (G.mode === "play" || G.mode === "paused") {
-    for (const b of BUTTONS) {
-      if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
-        if (b.id === "hint") useHint();
-        if (b.id === "pause") G.mode = G.mode === "paused" ? "play" : "paused";
-        if (b.id === "restart") startLevel(G.level, G.level > 0);
-        return;
-      }
-    }
-  }
-  const hit = panelAt(p);
-  if (hit && G.mode === "play") {
-    G.cursor = { panel: hit.panel, x: hit.x, y: hit.y };
-    guess(hit.panel, hit.x, hit.y);
-  }
+document.addEventListener('keydown', ev=>{
+  const k = ev.key.toLowerCase();
+  const step = ev.shiftKey ? 6 : 22;
+  if (k === 'tab'){ ev.preventDefault();
+    state.cross.side = 1 - state.cross.side; refresh(); }
+  else if (k === 'arrowleft' || k === 'a'){
+    state.cross.x = Math.max(0, state.cross.x - step); drawFx(); }
+  else if (k === 'arrowright' || k === 'd'){
+    state.cross.x = Math.min(600, state.cross.x + step); drawFx(); }
+  else if (k === 'arrowup' || k === 'w'){
+    state.cross.y = Math.max(0, state.cross.y - step); drawFx(); }
+  else if (k === 'arrowdown' || k === 's'){
+    state.cross.y = Math.min(520, state.cross.y + step); drawFx(); }
+  else if (k === 'enter' || k === ' '){
+    ev.preventDefault(); guess(state.cross.side, state.cross.x, state.cross.y); }
+  else if (k === 'h') useHint();
+  else if (k === 'p') togglePause();
+  else if (k === 'r') startScene(state.scene, true);
+  else if (k === 'm'){ state.muted = !state.muted;
+    say(state.muted ? 'Sound off.' : 'Sound on.'); }
+  else if (k >= '1' && k <= '3') startScene(Number(k) - 1, true);
 });
-addEventListener("keydown", (e) => {
-  const k = e.key;
-  if (G.mode === "menu") {
-    if (k >= "1" && k <= "3") {
-      const i = Number(k) - 1;
-      if (i + 1 <= G.unlocked || SHOT) startLevel(i, false);
-    }
-    if (k === "Enter" || k === " ") startLevel(0, false);
-    return;
-  }
-  if (k === "m" || k === "M") { muted = !muted; say(muted ? "Sound off." : "Sound on."); return; }
-  if (k === "Escape") { G.mode = "menu"; return; }
-  if (k === "p" || k === "P") {
-    if (G.mode === "play") G.mode = "paused";
-    else if (G.mode === "paused") G.mode = "play";
-    return;
-  }
-  if (k === "r" || k === "R") { startLevel(G.level, G.level > 0); return; }
-  if (G.mode === "clear" || G.mode === "win" || G.mode === "over") {
-    if (k === "Enter" || k === " ") {
-      if (G.mode === "clear") startLevel(G.level + 1, true);
-      else if (G.mode === "win") startLevel(0, false);
-      else startLevel(G.level, false);
-    }
-    return;
-  }
-  if (G.mode !== "play") return;
-  const step = e.shiftKey ? 4 : 16;
-  G.cursorShown = true;
-  if (k === "Tab") { e.preventDefault(); G.cursor.panel = 1 - G.cursor.panel; }
-  else if (k === "ArrowLeft") { e.preventDefault(); G.cursor.x = Math.max(8, G.cursor.x - step); }
-  else if (k === "ArrowRight") { e.preventDefault(); G.cursor.x = Math.min(PANEL.w - 8, G.cursor.x + step); }
-  else if (k === "ArrowUp") { e.preventDefault(); G.cursor.y = Math.max(8, G.cursor.y - step); }
-  else if (k === "ArrowDown") { e.preventDefault(); G.cursor.y = Math.min(PANEL.h - 8, G.cursor.y + step); }
-  else if (k === "Enter" || k === " ") { e.preventDefault(); guess(G.cursor.panel, G.cursor.x, G.cursor.y); }
-  else if (k === "h" || k === "H") useHint();
+$('hintBtn').addEventListener('click', useHint);
+$('pauseBtn').addEventListener('click', togglePause);
+$('restartBtn').addEventListener('click', ()=>startScene(state.scene, true));
+$('ovBtn').addEventListener('click', ()=>{
+  if (state.over && remain() === 0 && state.scene < SCENES.length - 1)
+    startScene(state.scene + 1, true);
+  else if (state.over && remain() === 0)
+    startScene(0, false);
+  else startScene(state.scene, true);
+});
+$('sceneBtns').innerHTML = SCENES.map((s,i)=>
+  `<button type="button" data-scene="${i}">${i+1}. ${s.name}</button>`).join('');
+$('sceneBtns').addEventListener('click', ev=>{
+  const b = ev.target.closest('button[data-scene]');
+  if (b) startScene(Number(b.dataset.scene), true);
 });
 
-// ---------- screenshot staging (?shot=play|bakery|garden|start) ----------
-if (SHOT === "play" || SHOT === "bakery" || SHOT === "garden") {
-  const idx = SHOT === "play" ? 0 : SHOT === "bakery" ? 1 : 2;
-  startLevel(idx, false);
-  const pre = idx === 0 ? ["sun", "flag", "buoy"]
-            : idx === 1 ? ["lamp", "jar", "cake", "bunting"]
-            : ["kite", "butterfly", "tulips", "can"];
-  pre.forEach(id => G.found.add(id));
-  G.score = idx === 0 ? 340 : 460;
-  G.mistakes = 1; G.hints = 2;
-  G.timeLeft = idx === 0 ? 97 : idx === 1 ? 112 : 121;
-  G.cursorShown = true;
-  G.cursor = { panel: 1, x: idx === 0 ? 296 : idx === 1 ? 462 : 448, y: idx === 0 ? 366 : 436 };
-  if (idx === 2) G.cursor.y = 478;
-  G.message = "Found: " + level().diffs.find(d => d.id === pre[pre.length - 1]).label +
-              ". " + remaining() + " to go.";
-  G.messageUntil = performance.now() + 1e9;
-} else if (SHOT === "start") {
-  G.mode = "menu"; G.unlocked = 3;
+/* Screenshot / demo states: ?shot=start|play|bakery|garden pre-plays a few
+   finds so a still frame shows markers, the counter and unfound spots. */
+function applyShot(){
+  const shot = params.get('shot');
+  if (!shot) return false;
+  if (shot === 'start'){
+    startScene(0);
+    state.playing = false; clearInterval(timer);
+    $('ovTitle').textContent = 'Twin Pictures';
+    $('ovText').textContent =
+      'Three pairs of almost-identical pictures. Eight differences hide in each pair. ' +
+      'Click them on either picture before the clock runs out — hints help, wrong clicks cost time.';
+    $('ovBtn').textContent = 'Start hunting';
+    $('overlay').classList.add('show');
+    refresh();
+    return true;
+  }
+  const idx = shot === 'bakery' ? 1 : shot === 'garden' ? 2 : 0;
+  startScene(idx);
+  const pre = scene().diffs.slice(0, 3);
+  for (const d of pre) state.found.add(d.id);
+  state.score = 340; state.misses = 1; state.hints = 2;
+  state.timeLeft = scene().time - 83;
+  state.cross = {side:1, x:scene().diffs[3].x, y:scene().diffs[3].y};
+  say(`Found: ${pre[2].label}. ${remain()} to go.`);
+  clearInterval(timer);           /* freeze the frame for the camera */
+  refresh();
+  return true;
 }
-requestAnimationFrame(frame);
+if (!applyShot()) startScene(state.scene);
 </script>
 </body>
 </html>
