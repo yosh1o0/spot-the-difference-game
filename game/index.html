@@ -253,15 +253,26 @@ const cloud = (x, y, s, fill, ex = {}) =>
 const gull = (x, y, s, ex = {}) =>
   p(`M${x} ${y} q${10*s} ${-9*s} ${20*s} 0 q${10*s} ${-9*s} ${20*s} 0`, "none",
     { a: { stroke: "#3d5a6c", "stroke-width": 3.4*s, "stroke-linecap": "round" }, ...ex });
-const flower = (x, y, petal, ex = {}) => [
-  ln(x, y + 16, x, y + 34, "#3e8e4f", 4),
-  c(x - 9, y, 8, petal), c(x + 9, y, 8, petal), c(x, y - 9, 8, petal), c(x, y + 9, 8, petal),
-  c(x, y, 6, "#ffd166", ex),
-];
+/* Companion shapes carry `alt` only (never `diff`/`hit`), so a multi-part
+   difference still counts once: a sold loaf takes its scoring slashes with
+   it, and a recoloured flower changes its petals, not just its centre. */
+const flower = (x, y, petal, ex = {}) => {
+  const petalAlt = ex.alt ? { alt: ex.alt } : {};
+  // Petals take the new colour; keep the centre cream so it stays distinct.
+  const centre = ex.alt && ex.alt.fill && !ex.alt.hide
+    ? { ...ex, alt: { ...ex.alt, fill: "#fff3d6" } } : ex;
+  return [
+    ln(x, y + 16, x, y + 34, "#3e8e4f", 4),
+    c(x - 9, y, 8, petal, petalAlt), c(x + 9, y, 8, petal, petalAlt),
+    c(x, y - 9, 8, petal, petalAlt), c(x, y + 9, 8, petal, petalAlt),
+    c(x, y, 6, "#ffd166", centre),
+  ];
+};
 const loaf = (x, y, ex = {}) => [
   e(x, y, 30, 17, "#e0a458", ex),
   p(`M${x-16} ${y-9} q6 -6 12 0 M${x-2} ${y-12} q6 -6 12 0`, "none",
-    { a: { stroke: "#b97a33", "stroke-width": 3, "stroke-linecap": "round" } }),
+    { a: { stroke: "#b97a33", "stroke-width": 3, "stroke-linecap": "round" },
+      ...(ex.alt && ex.alt.hide ? { alt: { hide: true } } : {}) }),
 ];
 
 /* ============================ SCENE 1 =============================== */
